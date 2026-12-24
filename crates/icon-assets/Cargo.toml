@@ -1,0 +1,12 @@
+[package]
+name = "vexillum-icon-assets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "dump-brand-index"
+path = "src/main.rs"
+
+[dependencies]
+simpleicons-rs = "16.36.0"

@@ -1,8 +1,12 @@
-import { render } from "@testing-library/react";
+import { configure, render } from "@testing-library/react";
 import { RouterProvider } from "@tanstack/react-router";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { SessionProvider } from "@/lib/session";
 import { createAppRouter } from "@/router";
+
+// Full-suite browser runs execute many files in parallel; give async UI
+// transitions the headroom they need instead of racing the 1s default.
+configure({ asyncUtilTimeout: 5000 });
 
 /**
  * Test harness: the real session provider + real route tree, mounted on an

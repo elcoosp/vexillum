@@ -1,5 +1,5 @@
 # Simple Icons slug index — generated from simpleicons-rs 16.36.0 (crates.io).
-# Regenerate on crate version bumps: see crates/icons/src/bin/dump-brand-index.rs
+# Regenerate on crate version bumps: see crates/icon-assets/src/main.rs
 1001tracklists
 1and1
 1dot1dot1dot1

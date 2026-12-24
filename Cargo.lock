@@ -4591,6 +4591,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "vexillum-icon-assets"
+version = "0.2.0"
+dependencies = [
+ "simpleicons-rs",
+]
+
+[[package]]
 name = "vexillum-icons"
 version = "0.2.0"
 dependencies = [

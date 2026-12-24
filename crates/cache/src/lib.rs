@@ -109,8 +109,13 @@ impl RenderCache {
 
     /// Ephemeral cache backed by a temp redb file (tests, one-shot tools).
     pub fn memory(l1_capacity: u64) -> Result<Self, vexillum_core::Error> {
-        let path =
-            std::env::temp_dir().join(format!("tbc-{}-{}.redb", std::process::id(), now_ms()));
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let seq = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!(
+            "tbc-{}-{}-{seq}.redb",
+            std::process::id(),
+            now_ms()
+        ));
         Self::open(&path, l1_capacity)
     }
 
