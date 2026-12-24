@@ -1,220 +1,164 @@
-# Vexillum
+<div align="center">
+  <img src="https://cdn.jsdelivr.net/gh/elcoosp/vexillum@main/docs/logo.png" alt="Vexillum Logo" width="300"/>
+  <p>
+    <strong>Self-hosted badge server that renders 544 designed variants to six image formats.</strong><br/>
+    Vexillum compiles React + Tailwind badge templates to HTML once at build time, then substitutes slot markers and renders each request in Rust with <a href="https://github.com/kane50613/takumi">takumi</a> — no browser or headless Chromium. It serves static badges, live data from GitHub, npm, crates.io and Docker Hub, and arbitrary JSON, and ships as a single origin binary, a Cloudflare Worker for static SVG at the edge, and a React dashboard.
+  </p>
+  <p>
+    <a href="https://github.com/elcoosp/vexillum/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/elcoosp/vexillum/ci.yml?style=flat-square&label=build" alt="Build status"/></a>
+    <a href="Cargo.toml"><img src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue?style=flat-square" alt="License: MIT OR Apache-2.0"/></a>
+    <a href="crates/templates/assets/registry.json"><img src="https://img.shields.io/badge/variants-544-a855f7?style=flat-square" alt="544 badge variants"/></a>
+    <a href="crates/templates/assets/registry.json"><img src="https://img.shields.io/badge/formats-SVG%20%C2%B7%20PNG%20%C2%B7%20JPG%20%C2%B7%20WebP%20%C2%B7%20GIF%20%C2%B7%20APNG-blue?style=flat-square" alt="Six output formats: SVG, PNG, JPG, WebP, GIF, APNG"/></a>
+  </p>
+  <p>
+    <a href="#quickstart">Quickstart</a> •
+    <a href="#features">Features</a> •
+    <a href="#how-it-works">How it works</a> •
+    <a href="#usage">Usage</a> •
+    <a href="#status">Status</a>
+  </p>
+</div>
 
-A monetized badges service — a shields.io-class product that renders **544 structural badge variants** across 34 collections to **SVG, PNG, JPG, WebP, GIF, and APNG**, powered by the [takumi](https://github.com/kane50613/takumi) (browserless CSS/flexbox layout in Rust).
+## Quickstart
 
-**Core axiom:** a badge is a React component compiled once into HTML + Tailwind CSS; Rust substitutes slot markers and calls `takumi::from_html` at render time.
-
-```
-AUTHORING (TS, build time)                     RUNTIME (Rust, request time)
-packages/badges/src/foundational/c01-01.tsx    crates/templates  (embedded HTML + CSS)
-        ↓ React SSR + Tailwind CLI + emit      crates/render     (takumi::from_html)
-packages/compiler/out/*.html          ═══►     crates/api        (axum, tiers, cache)
-crates/templates/assets/*  (include_str!)      SVG / PNG / WebP / GIF / APNG
-```
-
-## Status: fully implemented, all gates green
-
-| Gate | Result |
-| --- | --- |
-| `cargo test --workspace` | **271 tests, 0 failures** |
-| TS tests (`vitest`) across 6 packages | **210 tests, 0 failures** (browser mode, zero jsdom) |
-| Typecheck (`tsc --noEmit`, TS 7 strict) | all packages clean |
-| Rust wasm32 check (`vexillum-worker`) | compiles for `wasm32-unknown-unknown` |
-| Visual regression (544 variants × golden PNG/GIF) | **0.0000% pixel drift** |
-| All-544 render gate (PNG, and GIF for kinetic) | **seconds for the full catalog** |
-
-## The badge catalog
-
-The `badge-collections.html` source file (32 collections × 16 structural variants — 16 foundational + 16 Expansion II) is converted by `@vexillum/converter` into typed React components:
-
-| Collection | id | Collection | id |
-| --- | --- | --- | --- |
-| Foundational | c01 | Experimental | c11 |
-| Premium | c02 | Kinetic | c12 |
-| Technical | c03 | Data | c13 |
-| Luminous | c04 | Social | c14 |
-| Brutalist | c05 | Status | c15 |
-| Editorial | c06 | Minimal | c16 |
-| Industrial–Terminal | c07–c09 | | |
-| Data-Infra | c10 | Expansion II | c17–c32 |
-
-Expansion II doubles the catalog: slab, frame, capsule, tab, ruled, ledger, facet, ring, cap,
-contour, crop, rail, ticket, stack, float and spark — every chassis carries the full icon slot
-and the complete OKLCH token vocabulary.
-
-The converter guarantees **pixel-perfect parity by construction**:
-
-- every CSS cascade is computed per node from the source stylesheet,
-- `::before`/`::after` pseudo-elements are materialized into real nodes (so rendering never depends on pseudo-element support),
-- inline styles carry the exact computed values (the source of truth),
-- Tailwind utility classes + `tw` attributes are generated alongside (spec §3),
-- semantic colors become `var(--token, <original>)` — the default render injects **no** tokens, so every fallback reproduces the source exactly; selecting a theme swaps tokens globally,
-- the first SVG of each badge becomes the `__VX_ICON__` slot with the original glyph as default,
-- text slots map to `__VX_LABEL__` / `__VX_VALUE__` / `__VX_EXTRA__` (tri-segment, tag chips).
-
-## Workspace layout
-
-```
-apps/
-  web/          Vite + Tailwind 4 + shadcn-style SPA (badge explorer, URL builder)
-  api/          vexillum-server — the VPS origin binary (axum)
-  worker/       Cloudflare Worker (static badges, wasm32)
-packages/
-  badges/       544 generated TSX components + slots/theme/registry
-  compiler/     React SSR → out/*.html + Tailwind CLI + Rust asset emission
-  converter/    HTML+CSS → TSX/registry (TDD: the heart of the pipeline)
-  themes/       TS mirror of the OKLCH/WCAG theme engine
-  sdk/          typed API client
-  playground/   browser-vs-vexillum WASM side-by-side (dev)
-crates/
-  core/         domain types, markers, formats, RFC 7807, compact numbers
-  templates/    embedded HTML + Tailwind CSS + keyframes + registry manifest
-  render/       vexillum pipeline: substitute → measure → render (all formats)
-  theme/        OKLCH, WCAG AA guardrail, presets
-  cache/        moka L1 + redb L2, structural SHA-256 keys
-  icons/        curated brand set (Simple Icons), sanitizer, upload store
-  data/         github / npm / crates.io / docker / dynamic JSON / endpoint
-  auth/         API keys (SHA-256 at rest), per-key origin allowlists, tiers, meter — SeaORM 2.0 over SQLite
-  billing/      Stripe webhooks (HMAC verified, RFC 4231 tested), idempotent — SeaORM 2.0 over SQLite
-  api/          routes, identity, tier gates, cache headers, problem+json
-```
-
-## Quick start
+Requires Rust stable (edition 2024), Node.js 24, and pnpm 12.15.
 
 ```bash
-pnpm install --frozen-lockfile --allow-build=esbuild --allow-build=@parcel/watcher
+# 1. generate the icon catalogs (gitignored build inputs)
+cargo run -p vexillum-icon-assets --bin dump-brand-index
+python3 scripts/gen-icondata-catalog.py
 
-# build the template pipeline (SSR 544 badges + Tailwind + Rust assets)
+# 2. install workspace dependencies and compile the 544 badge templates
+pnpm install --frozen-lockfile --allow-build=esbuild --allow-build=@parcel/watcher
 pnpm --filter @vexillum/compiler compile
 
-# run the server
-cargo run -p vexillum-server -- --listen 0.0.0.0:8080 --data-dir ./data
-
-# use it
-curl 'http://localhost:8080/badge/foundational/c01-01/build/passing?format=svg'
-curl 'http://localhost:8080/badge/foundational/c01-07/deploy/ok?format=png&scale=2&theme=rose'
+# 3. start the origin server
+cargo run -p vexillum-server -- --listen 127.0.0.1:8080 --data-dir ./data
 ```
 
-## API surface
+In a second terminal, request a badge:
 
-| Route | Description |
+```bash
+curl -sS 'http://127.0.0.1:8080/badge/foundational/c01-01/build/passing?format=svg' -o badge.svg
+```
+
+```text
+HTTP/1.1 200 OK
+content-type: image/svg+xml
+cache-control: public, max-age=3600, immutable
+x-variant: c01-01
+x-tier: free
+content-length: 12488
+```
+
+## Features
+
+- **544 variants across 34 collections**: every variant is a distinct CSS-rendered design, not just a color swap. `GET /v1/variants` returns the full manifest and `badge-collections.html` is the design source.
+- **Six output formats in one Rust pipeline**: SVG, PNG, JPG, WebP, GIF, and APNG at 1x, 2x, or 3x scale. Animated formats sample the CSS keyframe timeline; static renders freeze animations.
+- **Live badges with a SSRF guard**: GitHub stars, forks, issues, releases, and workflow status; npm, crates.io, and Docker Hub stats; arbitrary JSON via JSONPath subset; a Shields-compatible endpoint schema. Every user-supplied URL is resolved and dialed only to globally routable addresses.
+- **Contrast-guarded theming**: OKLCH semantic tokens with named presets, hex seeds (`?seed=`, `?seed2=`), and dark mode. Every foreground/background pair is test-enforced at WCAG AA (4.5:1) or better — the engine nudges the background instead of returning unreadable text.
+- **Icon catalog in every variant**: 3,467 Simple Icons brands and 33,987 icondata glyphs across 19 sets, selected with `?icon=`, plus sanitized SVG uploads.
+- **Two-tier cache and structural keys**: moka in memory plus redb on disk, keyed by a SHA-256 of the render inputs, with ETag revalidation and gzip for compressible formats.
+- **Optional API keys**: anonymous rendering works from any README; keys add higher rate limits, WebP/GIF/APNG output, icon uploads, and per-key origin pinning.
+
+## How it works
+
+The authoring side lives in TypeScript, the serving side in Rust. `@vexillum/badges` holds the generated TSX components; `@vexillum/compiler` runs React SSR plus the Tailwind CLI and emits HTML the Rust side embeds. At request time `crates/render` substitutes the slot markers, resolves the theme and icon, and calls `takumi::from_html` to produce the image.
+
+```mermaid
+flowchart LR
+  A["packages/badges<br/>TSX components"] -->|React SSR + Tailwind| B["packages/compiler<br/>out/*.html"]
+  B --> C["crates/templates<br/>embedded HTML + CSS"]
+  D["GET /badge/…"] --> E["crates/api<br/>routing · auth · cache"]
+  E --> F["crates/render<br/>substitute · measure"]
+  C --> F
+  F --> G["takumi::from_html"]
+  G --> H["SVG · PNG · JPG · WebP · GIF · APNG"]
+```
+
+Workspace layout:
+
+| Path | What it contains |
 | --- | --- |
-| `GET /badge/:collection/:variant/:label/:value` | static badge (`.svg` default; `?format=png\|webp\|gif\|apng\|jpg`) |
-| `GET /badge/:collection/:index/:label/:value` | index form (`/badge/foundational/01/build/passing`) |
-| `GET /badge/github/stars/:owner/:repo` | live data (`forks`, `issues`, `v`, `actions/status/…`) |
-| `GET /badge/npm/v/:package` · `/badge/npm/dm/:package` | npm version / downloads |
-| `GET /badge/crates/v/:crate` · `/badge/crates/dl/:crate` | crates.io |
-| `GET /badge/docker/pulls/:org/:image` | Docker Hub |
-| `GET /badge/dynamic/json?url=&query=&label=&prefix=&suffix=` | arbitrary JSON (JSONPath subset, https-only) |
-| `GET /badge/endpoint?url=` | Shields-compatible endpoint schema |
-| `GET /v1/variants` | registry manifest (544 entries) |
-| `GET /v1/themes` · `POST /v1/themes` | presets / guardrail-corrected brand themes |
-| `POST /v1/icons` | sanitized SVG upload (paid) |
-| `GET /v1/usage` · `GET /health` · `GET /metrics` | metering, liveness, metrics |
-| `GET /v1/auth/github/login` -> `GET /v1/auth/github/callback` | GitHub OAuth (dashboard login wall; 503 when unconfigured) |
-| `GET /v1/auth/me` · `POST /v1/auth/logout` | session user + live usage / delete session |
-| `GET/POST /v1/account/keys`, `DELETE /v1/account/keys/:hash`, `PUT /v1/account/keys/:hash/origins` | per-user key management (session cookie) |
+| `apps/api` | `vexillum-server` origin binary (axum) |
+| `apps/worker` | Cloudflare Worker (static SVG at the edge, wasm32) |
+| `apps/web` | Vite + React dashboard and badge playground |
+| `packages/badges` | 544 generated TSX components, slots, themes, registry |
+| `packages/compiler` | React SSR to HTML + Tailwind + Rust asset emitter |
+| `packages/converter` | HTML + CSS to TSX/registry converter |
+| `packages/sdk` · `packages/themes` | Typed API client and JS theme mirror |
+| `crates/render` · `crates/templates` | Render pipeline and embedded templates |
+| `crates/api` · `crates/auth` · `crates/cache` | Routes, keys and tiers, two-tier cache |
+| `crates/data` · `crates/icons` · `crates/theme` | Live data services, icon catalog, color engine |
 
-Query parameters: `format`, `scale` (1/2/3), `theme` (`slate|blue|violet|emerald|amber|rose|brand:<hex>`), `icon=simple:<slug>|upload:<sha>`, `icon.color=auto|currentColor|<css>`, `icon.size`, `pad`, `key`. Shields.io aliases `logo` / `logoColor` are honored. Errors are RFC 7807 (`application/problem+json`).
+## Usage
 
-## Tiers & metering
-
-**Rendering a badge never requires a key.** Badge URLs are public images — READMEs, docs and `<img>` tags render anonymously inside a fair per-IP pool. Keys are optional: add one when you want traffic metered against your account for higher limits and Pro features.
-
-Two plans, no seats, no enterprise theater:
-
-| | Free | Pro ($8/mo, flat) |
-| --- | --- | --- |
-| Formats | SVG, PNG, JPG | + WebP, GIF, APNG (animation) |
-| Rate limit | 60 rpm | 600 rpm |
-| Cache TTL floor | 3600 s | 60 s |
-| Icon uploads | — | ✓ |
-| Per-key origin pinning | — | ✓ |
-| Themes | all | all |
-
-Keys are `vx_live_*` / `vx_test_*`, stored as SHA-256 hashes (SeaORM 2.0 over SQLite — every query goes through the entity API, no raw SQL). Dashboard accounts are GitHub-only: the login wall redirects to GitHub's authorize URL, the callback upserts the user and issues an `HttpOnly` `vx_session` cookie (30 days), and every dashboard number — profile, keys, quotas, requests-today — is read live from `GET /v1/auth/me`. There is no demo mode and no seeded data anywhere in the product.
-
-**Origin pinning (per-key allowlist).** A key can be pinned to the hosts it may render from (dashboard → API keys → *Allowed origins*). When a pinned key is used, the request's `Origin`/`Referer` host — attached automatically by browsers on cross-site image loads — must be on the list; anything else is rejected with `403 problem+json`. A leaked key therefore cannot be spent from someone else's site, and README badges stay keyless and unaffected. Unpinned keys work from anywhere.
-
-**Server hardening.** Every knob is optional and documented in `.env.example`: `VX_CORS_ORIGINS` pins the CORS allowlist (unset = legacy reflect-any posture with a startup warning), `VX_TRUST_PROXY=1` opts into `X-Forwarded-For` for per-IP metering ONLY behind a chain-overwriting proxy (spoofing the header otherwise cannot dodge rate limits), and `VX_STRIPE_WEBHOOK_SECRET` enables the signature-verified billing webhook. Beyond the knobs: security headers on every response (image-only CSP sandbox, `nosniff`, `X-Frame-Options: DENY`, referrer policy), slot-content caps (256/64 chars) bounding renderer work, HMAC-verified Stripe webhooks with constant-time compare and a 5-minute replay window, single-use OAuth state, https-only enforcement for user-supplied fetch URLs, an SSRF denylist (IP literals checked up front, every DNS resolution guarded — connections may only dial globally-routable addresses), and gzip on the compressible formats with `Vary: Accept-Encoding`.
-
-## The color guardrail ("no atrocious output")
-
-`crates/theme` resolves every foreground against its background in WCAG space:
-
-1. pick white or `#111827` ink — whichever contrasts more,
-2. if neither passes AA (4.5:1) — the mid-gray "no accessible ink" band — the **background** lightness is nudged until one does (hue and chroma survive; corrections look designer-made, not algorithmic),
-3. brand themes (`brand:<hex>`) report `colorCorrected` so callers can surface the adjustment.
-
-All foreground/background pairs across all six presets are test-enforced ≥ 4.5:1.
-
-## Development
-
-### GitHub OAuth for the dashboard (local setup, ~2 minutes)
-
-The dashboard is login-walled and shows real data only. Sign-in is GitHub OAuth; until it is
-configured the login page explains exactly what to do (it also prints the callback URL to
-register, with a copy button):
-
-1. Create an OAuth App at `https://github.com/settings/developers` —
-   homepage `http://localhost:5173`, callback `http://localhost:5173/v1/auth/github/callback`
-   (the Vite dev server proxies `/v1` to `:8080`, so the app registers the Vite origin).
-2. `cp .env.example .env`, fill in `VX_GITHUB_CLIENT_ID` / `VX_GITHUB_CLIENT_SECRET`, source it,
-   and start the server: `cargo run -p vexillum-server -- --listen 0.0.0.0:8080 --data-dir ./data`.
-3. Open `http://localhost:5173/login` → **Continue with GitHub** → land back on the dashboard
-   with a 30-day `HttpOnly` session cookie.
-
-Unconfigured deployments report `503 application/problem+json` with the
-`service-not-configured` error type — never a misleading error from another subsystem.
+### Static badges
 
 ```bash
-cargo test --workspace                    # Rust: 236 tests (auth/oauth/account included)
-pnpm -r --if-present test                 # TS: unit (jsdom) tests
-pnpm --filter @vexillum/web test:e2e      # browser e2e: every route in real Chromium, zero uncaught errors
-pnpm --filter @vexillum/web run build     # tsc + vite production build
-pnpm --filter @vexillum/compiler compile        # SSR + Tailwind + Rust assets
-pnpm --filter @vexillum/compiler verify         # marker consistency for all 544
-cargo run -p vexillum-render --bin render-goldens -- scripts/golden
-node_modules/.bin/tsx scripts/visual-regression.ts            # 0.1% pixel gate
-node_modules/.bin/tsx scripts/visual-regression.ts --update   # refresh goldens
-cargo check -p vexillum-worker --target wasm32-unknown-unknown      # edge build
+# full id, PNG at 2x with the rose preset
+curl -sS 'http://localhost:8080/badge/foundational/c01-01/build/passing?format=png&scale=2&theme=rose' -o badge.png
+
+# index form: /badge/foundational/01/... resolves to c01-01
+curl -sS 'http://localhost:8080/badge/foundational/01/build/passing'
+
+# seeded brand color and dark background
+curl -sS 'http://localhost:8080/badge/foundational/c01-01/build/passing?seed=ec4899&mode=dark'
 ```
 
-## Regenerating the catalog
-
-Edit `badge-collections.html` (kept at the repo root as the design source), then:
+### Live badges
 
 ```bash
-cd packages/converter
-tsx src/cli.ts /path/to/badge-collections.html ../badges/src
-cd ../compiler && node dist/build.mjs all && node dist/verify.mjs
+curl -sS 'http://localhost:8080/badge/github/stars/owner/repo'
+curl -sS 'http://localhost:8080/badge/github/actions/status/owner/repo/ci.yml'
+curl -sS 'http://localhost:8080/badge/npm/v/react'
+curl -sS 'http://localhost:8080/badge/crates/v/serde'
+curl -sS 'http://localhost:8080/badge/docker/pulls/library/nginx'
+curl -sS 'http://localhost:8080/badge/dynamic/json?url=https://example.com/data.json&query=stats.count&label=total'
 ```
 
-The pipeline is deterministic; `verify` fails on any marker/registry drift.
+### Query parameters
 
-## Deployment (spec §12)
+| Parameter | Values |
+| --- | --- |
+| `format` | `svg` (default), `png`, `jpg`, `webp`, `gif`, `apng` |
+| `scale` | `1`, `2`, `3` |
+| `theme` | `slate`, `blue`, `violet`, `pink`, `red`, `amber`, `green`, `teal`, `brand:<hex>` (`rose` and `emerald` alias `pink` and `green`) |
+| `seed` · `seed2` | hex color seed for the whole palette / the value segment |
+| `mode` | `light` · `dark` |
+| `icon` | `simple:<slug>`, `icondata:<slug>`, `upload:<hash>`, bare slugs, `none` |
+| `icon.color` · `icon.size` | `auto` (currentColor), `brand`, any CSS color / pixel size |
+| `extra` · `extra2` | third and fourth segments on tri- and quad-segment variants |
+| `font` | bundled slug (`inter`, `jetbrains-mono`, `instrument-serif`, `space-mono`) or a Google Fonts slug |
+| `pad` | explicit padding in pixels (static output auto-trims by default) |
+| `key` | optional `vx_live_*` / `vx_test_*` API key |
 
-- **VPS origin**: `Dockerfile` (multi-stage: Rust release + template pipeline) or `infra/docker-compose.yml`; Caddy for TLS (`infra/Caddyfile`); `infra/fly.toml` for Fly.io.
-- **Dashboard GitHub OAuth** (optional — the login wall stays closed with a clear 503 until configured):
-  1. create an OAuth App at `https://github.com/settings/developers` with the callback
-     `https://<api-origin>/v1/auth/github/callback`,
-  2. run the server with `VX_GITHUB_CLIENT_ID`, `VX_GITHUB_CLIENT_SECRET`, and `VX_PUBLIC_URL`
-     (the web frontend origin; defaults to `http://localhost:5173` — override the callback with
-     `VX_OAUTH_REDIRECT_URI` when the API lives on its own domain),
-  3. in development the Vite dev server proxies `/v1`, `/badge` and `/health` to `localhost:8080`,
-     so the session cookie is same-origin with no extra CORS setup.
-- **Edge**: `apps/worker` — static badges at the edge, dynamic/animated 302 to origin; `cargo check -p vexillum-worker --target wasm32-unknown-unknown` is a CI gate.
+Errors are RFC 7807 `application/problem+json` with a stable `type` per error class.
 
-## Implementation notes & deliberate deviations
+### HTTP API
 
-- **Vite 8.3.5, not 9**: no `vite@9` exists on npm yet (checked 2026-10); TypeScript **7.0.2** and Tailwind **4.3.3** are current as requested.
-- **Inline-style-first hybrid**: spec §15 anticipated Tailwind-output incompatibilities ("the fix is local (CSS overrides)"); vexillum's `from_html` drops `<style>` blocks entirely, so compiled templates carry exact inline styles (the render source of truth) **plus** Tailwind classes/`tw` attributes for the authoring model and SPA. This is the overrides-escape-hatch taken to its logical conclusion.
-- **`__VX_EXTRA__` marker**: added for tri-segment/tag variants (20 templates) — a backward-compatible extension of the three-slot contract so third segments remain user-controllable.
-- **~30 label-only variants** (Prompt, Avatar stack, Sparkline, Toggle, Spinner…): their "value" is a graphic; the slot algorithm assigns their text to the label slot.
-- **Theme via `var(--token, fallback)` + render-time stylesheet injection**: vexillum drops `<style>` from `from_html`, so tokens ride the `RenderOptions::stylesheet` option (proven in the integration spike) — the default theme injects nothing, preserving per-variant source values.
-- **Static renders freeze animations** (`animation:*` stripped); GIF/WebP/APNG sample the CSS keyframe timeline through vexillum's native `time_ms`.
-- **3,467 brand icons** served from the `simpleicons-rs` dataset (`/v1/icons`, `?icon=simple:<slug>`); the collections' inline glyphs ship as per-variant defaults.
+| Route | Purpose |
+| --- | --- |
+| `GET /badge/:collection/:variant/:label/:value` | static badge |
+| `GET /badge/:service/*path` | live data badge (github, npm, crates, docker) |
+| `GET /badge/dynamic/json` · `GET /badge/endpoint` | arbitrary JSON and Shields endpoint schema |
+| `GET /v1/variants` · `GET /v1/meta` | registry manifest and URL grammar |
+| `GET /v1/themes` · `POST /v1/themes` | presets / guardrail-corrected brand theme |
+| `GET /v1/icons` · `POST /v1/icons` | icon catalog / sanitized SVG upload |
+| `GET /v1/fonts` · `GET /v1/stats/popular` | font catalog / popular badge ranking |
+| `GET /health` · `GET /metrics` | liveness and Prometheus metrics |
 
-## License
+## Status
 
-MIT OR Apache-2.0
+> [!NOTE]
+> Version 0.2.0. CI runs on every push: `cargo check -p vexillum-worker --target wasm32-unknown-unknown`, `cargo test --workspace` (283 tests), typechecks and tests across the TypeScript packages (253 tests in Chromium), template verification for all 544 variants, production builds, and a 544-image visual regression gate at 0.1% tolerance. Consider the API stable enough to self-host, but expect breaking changes while the version is below 1.0.
+
+Deployment notes, environment variables, and the GitHub OAuth setup for the dashboard are in the [deploy runbook](docs/DEPLOY-RUNBOOK.md). Questions and bug reports go to [GitHub Issues](https://github.com/elcoosp/vexillum/issues).
+
+## Learn more
+
+- [Deploy runbook](docs/DEPLOY-RUNBOOK.md) — Docker, Fly.io, Caddy, OAuth app, secrets
+- [Template compiler](packages/compiler/) — SSR, Tailwind, registry emission
+- [Badge converter](packages/converter/) — HTML + CSS to TSX components
+- [SDK](packages/sdk/) — typed client for the badge URL grammar
+- [Dashboard and playground](apps/web/) — live editor and account management
