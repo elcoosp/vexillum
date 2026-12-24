@@ -19,6 +19,46 @@ const require = createRequire(import.meta.url);
 const { PNG } = require("pngjs") as typeof import("pngjs");
 const pixelmatchModule = require("pixelmatch") as { default: typeof import("pixelmatch").default };
 const pixelmatch = pixelmatchModule.default ?? (pixelmatchModule as unknown as typeof import("pixelmatch").default);
+const { GifReader } = require("omggif") as {
+  GifReader: new (buf: Buffer) => {
+    width: number;
+    height: number;
+    numFrames: () => number;
+    frameInfo: (i: number) => { delay: number; disposal: number };
+    decodeAndBlitFrameRGBA: (i: number, pixels: Uint8Array) => void;
+  };
+};
+
+/** Decodes both GIFs and compares frame timing and pixels (tolerant of cross-platform palette encoding). */
+function gifDrift(a: Buffer, b: Buffer): string | null {
+  let ga, gb;
+  try {
+    ga = new GifReader(a);
+    gb = new GifReader(b);
+  } catch {
+    return "gif bytes changed (unreadable)";
+  }
+  if (ga.width !== gb.width || ga.height !== gb.height) {
+    return `gif size changed ${ga.width}x${ga.height} → ${gb.width}x${gb.height}`;
+  }
+  if (ga.numFrames() !== gb.numFrames()) {
+    return `gif frame count changed ${ga.numFrames()} → ${gb.numFrames()}`;
+  }
+  const size = ga.width * ga.height;
+  const pa = new Uint8Array(size * 4);
+  const pb = new Uint8Array(size * 4);
+  let worstPct = 0;
+  for (let i = 0; i < ga.numFrames(); i++) {
+    if (ga.frameInfo(i).delay !== gb.frameInfo(i).delay) {
+      return `gif frame ${i} delay changed ${ga.frameInfo(i).delay} → ${gb.frameInfo(i).delay}`;
+    }
+    ga.decodeAndBlitFrameRGBA(i, pa);
+    gb.decodeAndBlitFrameRGBA(i, pb);
+    const mismatched = pixelmatch(pa, pb, undefined, ga.width, ga.height, { threshold: 0.1 });
+    worstPct = Math.max(worstPct, (mismatched / size) * 100);
+  }
+  return worstPct > 0.1 ? `${worstPct.toFixed(3)}% pixels differ (> 0.1%)` : null;
+}
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, "..");
@@ -64,7 +104,6 @@ function compare(): { failures: string[]; total: number; worst: { id: string; pc
       continue;
     }
     if (ext === "gif") {
-      // animated: compare byte-level (deterministic encoding) instead of frames
       const a = readFileSync(goldenPath);
       const b = readFileSync(candidatePath);
       total++;
@@ -72,7 +111,8 @@ function compare(): { failures: string[]; total: number; worst: { id: string; pc
         if (UPDATE) {
           writeFileSync(goldenPath, b);
         } else {
-          failures.push(`${v.id}: gif bytes changed`);
+          const drift = gifDrift(a, b);
+          if (drift) failures.push(`${v.id}: ${drift}`);
         }
       }
       continue;
