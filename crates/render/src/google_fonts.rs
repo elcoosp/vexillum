@@ -89,10 +89,10 @@ pub fn fonts_with_google_family(
     bytes: Arc<dyn AsRef<[u8]> + Send + Sync>,
 ) -> Result<Arc<Fonts>> {
     let map = GOOGLE_REGISTRIES.get_or_init(|| Mutex::new(HashMap::new()));
-    if let Ok(guard) = map.lock() {
-        if let Some(hit) = guard.get(family) {
-            return Ok(hit.clone());
-        }
+    if let Ok(guard) = map.lock()
+        && let Some(hit) = guard.get(family)
+    {
+        return Ok(hit.clone());
     }
     let mut fonts = global_fonts().clone();
     fonts

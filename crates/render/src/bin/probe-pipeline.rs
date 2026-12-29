@@ -46,7 +46,7 @@ fn main() {
     let (w, h) = if std::env::var("PROBE_NO_MEASURE").is_ok() {
         (160, 28) // skip the measure pass entirely
     } else {
-        vexillum_render::measure_badge_with_fonts(&node, &fonts, None).unwrap()
+        vexillum_render::measure_badge_with_fonts(&node, fonts, None).unwrap()
     };
     println!("measured {w}x{h}");
     let wrapped = vexillum_render::padded_wrapper(&html, 18);

@@ -20,7 +20,7 @@ fn main() {
     let html = if tight {
         let node = vexillum_render::parse_fragment(&html).expect("parse");
         let (w, h) =
-            vexillum_render::measure_badge_with_fonts(&node, &fonts, None).expect("measure");
+            vexillum_render::measure_badge_with_fonts(&node, fonts, None).expect("measure");
         println!("measured {w}x{h}");
         vexillum_render::padded_wrapper_sized(&html, 18, w)
     } else {
@@ -33,7 +33,7 @@ fn main() {
         .viewport(if tight {
             let node2 = from_html(&html, FromHtmlOptions::default()).expect("parse2");
             let (w, h) =
-                vexillum_render::measure_badge_with_fonts(&node2, &fonts, None).expect("measure2");
+                vexillum_render::measure_badge_with_fonts(&node2, fonts, None).expect("measure2");
             Viewport::new(((w as f32) as u32, (h as f32) as u32)).with_device_pixel_ratio(dpr)
         } else {
             Viewport::new(((240.0 * dpr).round() as u32, (120.0 * dpr).round() as u32))

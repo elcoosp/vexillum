@@ -286,7 +286,8 @@ fn compensate_svg_stroke_widths(html: &str, scale: f32) -> String {
         out
     };
     // inline-style form: stroke-width:1.6 (semicolons/quote terminate)
-    let style_replaced = {
+
+    {
         let mut out = String::with_capacity(attr_replaced.len());
         let mut rest = &attr_replaced[..];
         let needle = "stroke-width:";
@@ -301,8 +302,7 @@ fn compensate_svg_stroke_widths(html: &str, scale: f32) -> String {
         }
         out.push_str(rest);
         out
-    };
-    style_replaced
+    }
 }
 
 /// Removes `class`/`tw` attributes — inert for the renderer (no stylesheet
@@ -617,7 +617,7 @@ fn crop_bitmap(bitmap: &Bitmap, (x, y, w, h): (u32, u32, u32, u32)) -> Bitmap {
 /// encoding RGBA directly would render transparent areas black).
 fn flatten_onto_white(bitmap: &Bitmap) -> Bitmap {
     let mut data = bitmap.as_raw().to_vec();
-    for px in data.chunks_exact_mut(4) {
+    for px in data.as_chunks_mut::<4>().0 {
         let a = px[3] as u32;
         if a < 255 {
             for c in &mut px[..3] {

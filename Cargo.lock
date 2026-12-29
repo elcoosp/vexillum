@@ -4559,7 +4559,6 @@ dependencies = [
  "sha2 0.11.1",
  "tempfile",
  "tokio",
- "tracing",
  "vexillum-core",
  "vexillum-render",
 ]
@@ -4578,13 +4577,11 @@ name = "vexillum-data"
 version = "0.2.0"
 dependencies = [
  "async-trait",
- "parking_lot 0.13.0",
  "reqwest",
  "serde",
  "serde_json",
  "tempfile",
  "tokio",
- "tracing",
  "url",
  "vexillum-core",
  "wiremock",
@@ -4607,7 +4604,6 @@ dependencies = [
  "sha2 0.11.1",
  "simpleicons-rs",
  "tempfile",
- "tracing",
  "vexillum-core",
  "vexillum-theme",
 ]
@@ -4621,7 +4617,6 @@ dependencies = [
  "serde_json",
  "takumi",
  "tempfile",
- "tracing",
  "vexillum-core",
  "vexillum-templates",
  "vexillum-theme",
@@ -4656,9 +4651,7 @@ dependencies = [
 name = "vexillum-templates"
 version = "0.2.0"
 dependencies = [
- "hex",
  "serde_json",
- "sha2 0.11.1",
  "vexillum-core",
 ]
 

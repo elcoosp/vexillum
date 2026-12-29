@@ -61,23 +61,22 @@ async fn identity_from(
         .and_then(|v| v.strip_prefix("Bearer "))
         .map(str::to_string)
         .or_else(|| query.get("key").cloned());
-    if let (Some(token), Some(auth)) = (plaintext, state.auth.as_ref()) {
-        if let Ok(Some(record)) = auth.verify(&token).await {
-            if !record.allowed_origins.is_empty() {
-                let host = request_origin_host(headers).ok_or_else(|| {
-                    Problem(Error::Forbidden(
-                        "this key is pinned to specific origins and the request carries none"
-                            .into(),
-                    ))
-                })?;
-                if !record.allowed_origins.iter().any(|o| o == &host) {
-                    return Err(Problem(Error::Forbidden(format!(
-                        "origin '{host}' is not on this key's allowlist"
-                    ))));
-                }
+    if let (Some(token), Some(auth)) = (plaintext, state.auth.as_ref())
+        && let Ok(Some(record)) = auth.verify(&token).await
+    {
+        if !record.allowed_origins.is_empty() {
+            let host = request_origin_host(headers).ok_or_else(|| {
+                Problem(Error::Forbidden(
+                    "this key is pinned to specific origins and the request carries none".into(),
+                ))
+            })?;
+            if !record.allowed_origins.iter().any(|o| o == &host) {
+                return Err(Problem(Error::Forbidden(format!(
+                    "origin '{host}' is not on this key's allowlist"
+                ))));
             }
-            return Ok(Identity::Key(record));
         }
+        return Ok(Identity::Key(record));
     }
     Ok(Identity::Anonymous)
 }
@@ -141,18 +140,17 @@ fn client_ip(
     connect_info: Option<std::net::SocketAddr>,
 ) -> String {
     const MAX_IP_LEN: usize = 45; // IPv6 textual maximum
-    if state.config.trust_proxy {
-        if let Some(xff) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
-            if let Some(hop) = xff.split(',').next().map(str::trim) {
-                let plausible = hop.len() <= MAX_IP_LEN
-                    && !hop.is_empty()
-                    && hop
-                        .chars()
-                        .all(|c| c.is_ascii_hexdigit() || matches!(c, '.' | ':' | '[' | ']'));
-                if plausible {
-                    return hop.to_ascii_lowercase();
-                }
-            }
+    if state.config.trust_proxy
+        && let Some(xff) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok())
+        && let Some(hop) = xff.split(',').next().map(str::trim)
+    {
+        let plausible = hop.len() <= MAX_IP_LEN
+            && !hop.is_empty()
+            && hop
+                .chars()
+                .all(|c| c.is_ascii_hexdigit() || matches!(c, '.' | ':' | '[' | ']'));
+        if plausible {
+            return hop.to_ascii_lowercase();
         }
     }
     connect_info
@@ -343,17 +341,28 @@ fn if_none_match_hit(headers: &HeaderMap, key: &[u8; 32]) -> bool {
 
 // ---------------- routes ----------------
 
+struct StaticBadgePath<'a> {
+    collection: &'a str,
+    variant: &'a str,
+    label: &'a str,
+    value: &'a str,
+    extra: Option<&'a str>,
+}
+
 async fn static_badge_inner(
     state: &Arc<AppState>,
-    collection: &str,
-    variant: &str,
-    label: &str,
-    value: &str,
-    extra: Option<&str>,
+    path: StaticBadgePath<'_>,
     query: &HashMap<String, String>,
     headers: &HeaderMap,
     client_ip: &str,
 ) -> std::result::Result<Response, Problem> {
+    let StaticBadgePath {
+        collection,
+        variant,
+        label,
+        value,
+        extra,
+    } = path;
     let identity = identity_from(state, headers, query).await?;
     let query = BadgeQuery::from_map(query)?;
 
@@ -1163,7 +1172,17 @@ async fn badge_entry(
         [collection, variant, label, value] => {
             let (value, query) = apply_path_extension(value, &query);
             static_badge_inner(
-                &state, collection, variant, label, value, None, &query, &headers, &ip,
+                &state,
+                StaticBadgePath {
+                    collection,
+                    variant,
+                    label,
+                    value,
+                    extra: None,
+                },
+                &query,
+                &headers,
+                &ip,
             )
             .await
             .unwrap_or_else(|p| p.into_response())
@@ -1172,11 +1191,13 @@ async fn badge_entry(
             let (extra, query) = apply_path_extension(extra, &query);
             static_badge_inner(
                 &state,
-                collection,
-                variant,
-                label,
-                value,
-                Some(extra),
+                StaticBadgePath {
+                    collection,
+                    variant,
+                    label,
+                    value,
+                    extra: Some(extra),
+                },
                 &query,
                 &headers,
                 &ip,

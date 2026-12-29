@@ -389,7 +389,7 @@ impl AuthStore {
     /// Resolves a plaintext bearer key to its record.
     pub async fn verify(&self, plaintext: &str) -> Result<Option<ApiKey>, Error> {
         let hash = key_hash(plaintext);
-        Ok(self.by_hash(&hash).await?)
+        self.by_hash(&hash).await
     }
 
     /// Resolves a key hash to its record.
@@ -589,7 +589,7 @@ impl AuthStore {
                 owner_id: m.owner_id,
             })
             .collect();
-        records.sort_by(|a, b| b.created_ms.cmp(&a.created_ms));
+        records.sort_by_key(|r| std::cmp::Reverse(r.created_ms));
         Ok(records)
     }
 

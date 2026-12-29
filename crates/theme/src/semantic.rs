@@ -212,9 +212,9 @@ pub fn parse_seed(value: &str) -> Option<Oklch> {
     let hex = match v.len() {
         3 => format!(
             "{}{}{}",
-            &v[..1].repeat(2),
-            &v[1..2].repeat(2),
-            &v[2..3].repeat(2)
+            v[..1].repeat(2),
+            v[1..2].repeat(2),
+            v[2..3].repeat(2)
         ),
         6 => v.to_string(),
         _ => return None,
@@ -370,9 +370,9 @@ fn resolve_component(
         let full = if hex.len() == 3 {
             format!(
                 "#{}{}{}",
-                &hex[..1].repeat(2),
-                &hex[1..2].repeat(2),
-                &hex[2..3].repeat(2)
+                hex[..1].repeat(2),
+                hex[1..2].repeat(2),
+                hex[2..3].repeat(2)
             )
         } else {
             component.to_string()

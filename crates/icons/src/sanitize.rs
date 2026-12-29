@@ -53,10 +53,7 @@ pub fn sanitize_svg(input: &str) -> Result<String, SanitizeError> {
     // Strip dangerous elements entirely (including their content).
     for tag in ["script", "foreignObject", "iframe", "object", "embed"] {
         // case-insensitive find loop
-        loop {
-            let Some(start) = find_tag(rest, tag) else {
-                break;
-            };
+        while let Some(start) = find_tag(rest, tag) {
             let open_end = match rest[start..].find('>') {
                 Some(i) => start + i + 1,
                 None => return Err(err("malformed markup")),
@@ -252,10 +249,7 @@ fn rebuild(_before: String, _joined: &str, _tag_end: bool) -> String {
 pub fn strip_dangerous_hrefs(svg: &str) -> String {
     let mut out = svg.to_string();
     for attr in ["href", "xlink:href"] {
-        loop {
-            let Some(pos) = out.to_ascii_lowercase().find(&format!("{attr}=")) else {
-                break;
-            };
+        while let Some(pos) = out.to_ascii_lowercase().find(&format!("{attr}=")) {
             let after = &out[pos + attr.len() + 1..];
             let value_start = after.len() - after.trim_start().len();
             let after = after.trim_start();

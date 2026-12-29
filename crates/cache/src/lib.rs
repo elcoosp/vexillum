@@ -154,9 +154,8 @@ impl RenderCache {
             ttl: Duration::from_millis(ttl_ms),
             expires_at_ms,
         })
-        .map(|e| {
+        .inspect(|_e| {
             let _ = stored_ms; // stored creation time; reserved for stats
-            e
         })
     }
 

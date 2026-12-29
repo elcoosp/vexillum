@@ -230,7 +230,7 @@ mod tests {
         let b = Oklch::parse("oklch(0.623 0.214 259.8)").unwrap();
         assert_close(a.l, b.l, 0.01);
         assert_eq!(Oklch::parse("nope"), None);
-        assert_eq!(Oklch::parse("#12345").is_none(), true);
+        assert!(Oklch::parse("#12345").is_none());
         let short = Oklch::parse("#fff").unwrap();
         assert_eq!(short.to_rgb8(), (255, 255, 255));
     }

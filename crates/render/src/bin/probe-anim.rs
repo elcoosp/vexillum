@@ -20,10 +20,10 @@ fn main() {
     req.scale = scale
         .parse()
         .ok()
-        .and_then(|s: u32| match s {
-            2 => Some(vexillum_core::Scale::Two),
-            3 => Some(vexillum_core::Scale::Three),
-            _ => Some(vexillum_core::Scale::One),
+        .map(|s: u32| match s {
+            2 => vexillum_core::Scale::Two,
+            3 => vexillum_core::Scale::Three,
+            _ => vexillum_core::Scale::One,
         })
         .unwrap_or(vexillum_core::Scale::One);
     let template = vexillum_templates::lookup(&id).unwrap();

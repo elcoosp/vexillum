@@ -97,20 +97,19 @@ impl ResolvedTheme {
     /// and keeping the original string keeps neutral-only renders
     /// byte-identical to their unthemed source.
     pub fn themed_value_for(&self, token: &str, fallback: Option<&str>) -> String {
-        if self.is_retint() {
-            if let Some(fb) = fallback {
-                if let Some(base) = Oklch::parse(fb) {
-                    if base.c < 0.005 {
-                        return fb.to_string();
-                    }
-                    return re_tint(
-                        base,
-                        self.tint_hue.unwrap_or(0.0),
-                        self.tint_chroma.unwrap_or(0.0),
-                    )
-                    .to_css();
-                }
+        if self.is_retint()
+            && let Some(fb) = fallback
+            && let Some(base) = Oklch::parse(fb)
+        {
+            if base.c < 0.005 {
+                return fb.to_string();
             }
+            return re_tint(
+                base,
+                self.tint_hue.unwrap_or(0.0),
+                self.tint_chroma.unwrap_or(0.0),
+            )
+            .to_css();
         }
         self.colors
             .get(token)
@@ -140,30 +139,30 @@ impl ResolvedTheme {
             !self.colors.contains_key("g-from") || !self.colors.contains_key("g-to");
         if value_missing {
             let (from, to) = derive(self.colors.get("value-bg"), 0.06, 0.08);
-            if !self.colors.contains_key("g-from") {
-                if let Some(from) = from.clone() {
-                    self.colors.insert("g-from".into(), from);
-                }
+            if !self.colors.contains_key("g-from")
+                && let Some(from) = from.clone()
+            {
+                self.colors.insert("g-from".into(), from);
             }
-            if !self.colors.contains_key("g-to") {
-                if let Some(to) = to.clone() {
-                    self.colors.insert("g-to".into(), to);
-                }
+            if !self.colors.contains_key("g-to")
+                && let Some(to) = to.clone()
+            {
+                self.colors.insert("g-to".into(), to);
             }
         }
         let label_missing =
             !self.colors.contains_key("gl-from") || !self.colors.contains_key("gl-to");
         if label_missing {
             let (from, to) = derive(self.colors.get("label-bg"), 0.03, 0.05);
-            if !self.colors.contains_key("gl-from") {
-                if let Some(from) = from.clone() {
-                    self.colors.insert("gl-from".into(), from);
-                }
+            if !self.colors.contains_key("gl-from")
+                && let Some(from) = from.clone()
+            {
+                self.colors.insert("gl-from".into(), from);
             }
-            if !self.colors.contains_key("gl-to") {
-                if let Some(to) = to.clone() {
-                    self.colors.insert("gl-to".into(), to);
-                }
+            if !self.colors.contains_key("gl-to")
+                && let Some(to) = to.clone()
+            {
+                self.colors.insert("gl-to".into(), to);
             }
         }
         // on-light inks: darken the segment background into the readable
@@ -172,15 +171,15 @@ impl ResolvedTheme {
             let base = Oklch::parse(base?)?;
             Some(contrast::ensure_contrast(base.darken(0.35), WHITE, AA).to_css())
         };
-        if !self.colors.contains_key("value-ink") {
-            if let Some(ink) = derive_ink(self.colors.get("value-bg")) {
-                self.colors.insert("value-ink".into(), ink);
-            }
+        if !self.colors.contains_key("value-ink")
+            && let Some(ink) = derive_ink(self.colors.get("value-bg"))
+        {
+            self.colors.insert("value-ink".into(), ink);
         }
-        if !self.colors.contains_key("label-ink") {
-            if let Some(ink) = derive_ink(self.colors.get("label-bg")) {
-                self.colors.insert("label-ink".into(), ink);
-            }
+        if !self.colors.contains_key("label-ink")
+            && let Some(ink) = derive_ink(self.colors.get("label-bg"))
+        {
+            self.colors.insert("label-ink".into(), ink);
         }
         self
     }

@@ -568,7 +568,7 @@ async fn animated_formats_are_pro_gated() {
         let res = app(state.clone())
             .oneshot(
                 Request::builder()
-                    .uri(&format!(
+                    .uri(format!(
                         "/badge/foundational/c01-01/build/passing?format={fmt}&key={key}"
                     ))
                     .body(Body::empty())
@@ -592,7 +592,7 @@ async fn animated_formats_are_pro_gated() {
         let res = app(state.clone())
             .oneshot(
                 Request::builder()
-                    .uri(&format!(
+                    .uri(format!(
                         "/badge/foundational/c01-01/build/passing?format={fmt}&key={key}"
                     ))
                     .body(Body::empty())
@@ -943,7 +943,7 @@ async fn icon_upload_and_usage() {
     let res = app(state)
         .oneshot(
             Request::builder()
-                .uri(&format!(
+                .uri(format!(
                     "/badge/foundational/c01-01/build/passing?format=svg&icon=upload:{hash}"
                 ))
                 .body(Body::empty())
@@ -1689,7 +1689,7 @@ async fn oauth_login_redirects_with_state_and_callback_consumes_it_once() {
     let res = app(state.clone())
         .oneshot(
             Request::builder()
-                .uri(&format!("/v1/auth/github/callback?code=abc&state={csrf}"))
+                .uri(format!("/v1/auth/github/callback?code=abc&state={csrf}"))
                 .body(Body::empty())
                 .unwrap(),
         )

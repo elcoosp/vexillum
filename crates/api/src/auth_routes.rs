@@ -166,7 +166,7 @@ async fn github_callback(
             .as_ref()
             .ok_or_else(|| Error::Unauthorized("auth store not configured".into()))?;
         auth.upsert_user(&user).await?;
-        Ok::<String, Error>(auth.create_session(&user.id).await?)
+        auth.create_session(&user.id).await
     }
     .await;
 
@@ -243,10 +243,10 @@ fn daily_quota(tier: Tier) -> u64 {
 
 /// `POST /v1/auth/logout` — deletes the session row and clears the cookie.
 async fn logout(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
-    if let Some(token) = session_cookie(&headers) {
-        if let Some(auth) = state.auth.as_ref() {
-            let _ = auth.delete_session(&token).await;
-        }
+    if let Some(token) = session_cookie(&headers)
+        && let Some(auth) = state.auth.as_ref()
+    {
+        let _ = auth.delete_session(&token).await;
     }
     let mut resp = (StatusCode::NO_CONTENT, "").into_response();
     if let Ok(v) = header::HeaderValue::from_str(&clear_session_cookie()) {

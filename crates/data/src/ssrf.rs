@@ -28,15 +28,15 @@ use vexillum_core::{Error, Result};
 /// bypass that allowance in tests.
 pub fn is_public_ip(ip: IpAddr) -> bool {
     if loopback_allowed() {
-        if let IpAddr::V4(v4) = ip {
-            if v4.is_loopback() {
-                return true;
-            }
+        if let IpAddr::V4(v4) = ip
+            && v4.is_loopback()
+        {
+            return true;
         }
-        if let IpAddr::V6(v6) = ip {
-            if v6.is_loopback() {
-                return true;
-            }
+        if let IpAddr::V6(v6) = ip
+            && v6.is_loopback()
+        {
+            return true;
         }
     }
     is_public_ip_strict(ip)

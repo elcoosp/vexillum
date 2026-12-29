@@ -13,11 +13,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+          components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
       - name: Generate icon asset catalogs
         run: |
           cargo run -p vexillum-icon-assets --bin dump-brand-index
           python3 scripts/gen-icondata-catalog.py
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Lint workspace (clippy, warnings are errors)
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Type-check worker for wasm32
         run: cargo check -p vexillum-worker --target wasm32-unknown-unknown
       - name: Test workspace
