@@ -31,8 +31,8 @@ fn app(state: Arc<AppState>) -> axum::Router {
         // a stable address; per-IP isolation tests vary X-Forwarded-For with
         // trust_proxy instead.
         .layer(axum::extract::connect_info::MockConnectInfo(
-            std::net::SocketAddr::from(([127, 0, 0, 1], 4242))),
-        )
+            std::net::SocketAddr::from(([127, 0, 0, 1], 4242)),
+        ))
 }
 
 #[tokio::test]
@@ -176,7 +176,11 @@ async fn static_badge_png_renders() {
 async fn seed2_recants_the_value_segment_only() {
     let state = test_state(60).await;
 
-    let plain = render_svg(state.clone(), "/badge/foundational/c01-01/build/passing?seed=3b82f6").await;
+    let plain = render_svg(
+        state.clone(),
+        "/badge/foundational/c01-01/build/passing?seed=3b82f6",
+    )
+    .await;
     let mirror = render_svg(
         state.clone(),
         "/badge/foundational/c01-01/build/passing?seed=3b82f6&seed2=3b82f6",
@@ -288,12 +292,7 @@ async fn quad_badge_renders_the_fourth_segment_through_extra2() {
     let long: String = "x".repeat(65);
     let uri = format!("/badge/slab/c17-08/a/d?extra2={long}");
     let res = app(state)
-        .oneshot(
-            Request::builder()
-                .uri(&uri)
-                .body(Body::empty())
-                .unwrap(),
-        )
+        .oneshot(Request::builder().uri(&uri).body(Body::empty()).unwrap())
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::BAD_REQUEST);
@@ -332,8 +331,14 @@ async fn stacked_and_stat_collections_render_through_the_api() {
             .unwrap();
         let long_svg = String::from_utf8(long_body.to_vec()).unwrap();
         let width = |s: &str| -> u32 {
-            s.split("width=\"").nth(1).unwrap()
-                .split('"').next().unwrap().parse().unwrap()
+            s.split("width=\"")
+                .nth(1)
+                .unwrap()
+                .split('"')
+                .next()
+                .unwrap()
+                .parse()
+                .unwrap()
         };
         assert!(
             width(&long_svg) > width(&svg),
@@ -359,12 +364,7 @@ async fn stacked_and_stat_collections_render_through_the_api() {
 /// Renders a badge URI to its SVG body text.
 async fn render_svg(state: Arc<AppState>, uri: &str) -> String {
     let res = app(state)
-        .oneshot(
-            Request::builder()
-                .uri(uri)
-                .body(Body::empty())
-                .unwrap(),
-        )
+        .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK, "{uri}");
@@ -630,7 +630,9 @@ async fn popular_stats_ranks_variants_by_demand() {
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
-    let body = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+    let body = axum::body::to_bytes(res.into_body(), usize::MAX)
+        .await
+        .unwrap();
     let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(json["total"], 3);
     assert_eq!(json["trackedVariants"], 2);
@@ -659,7 +661,9 @@ async fn popular_stats_ranks_variants_by_demand() {
         )
         .await
         .unwrap();
-    let body = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+    let body = axum::body::to_bytes(res.into_body(), usize::MAX)
+        .await
+        .unwrap();
     let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(json["trackedVariants"], 2);
 }
@@ -677,21 +681,30 @@ async fn meta_endpoint_documents_the_surface() {
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
-    let body = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+    let body = axum::body::to_bytes(res.into_body(), usize::MAX)
+        .await
+        .unwrap();
     let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
     assert_eq!(json["service"], "vexillum");
     assert_eq!(json["variants"]["count"], 544);
     assert_eq!(json["collections"]["count"], 34);
     // seed2 is a first-class documented param
-    assert!(json["params"]["seed2"]
-        .as_str()
-        .unwrap()
-        .contains("VALUE segment"));
-    assert_eq!(json["formats"]["animated"], serde_json::json!(["gif", "apng"]));
-    assert!(json["discovery"]["popular"]
-        .as_str()
-        .unwrap()
-        .starts_with("/v1/stats/popular"));
+    assert!(
+        json["params"]["seed2"]
+            .as_str()
+            .unwrap()
+            .contains("VALUE segment")
+    );
+    assert_eq!(
+        json["formats"]["animated"],
+        serde_json::json!(["gif", "apng"])
+    );
+    assert!(
+        json["discovery"]["popular"]
+            .as_str()
+            .unwrap()
+            .starts_with("/v1/stats/popular")
+    );
 }
 
 #[tokio::test]
@@ -733,14 +746,13 @@ async fn anonymous_metering_is_per_ip_isolated() {
     let state = state_with_trust_proxy(1).await;
     let uri = "/badge/foundational/c01-04/build/passing";
     let get = |ip: &str| {
-        app(state.clone())
-            .oneshot(
-                Request::builder()
-                    .uri(uri)
-                    .header("x-forwarded-for", ip)
-                    .body(Body::empty())
-                    .unwrap(),
-            )
+        app(state.clone()).oneshot(
+            Request::builder()
+                .uri(uri)
+                .header("x-forwarded-for", ip)
+                .body(Body::empty())
+                .unwrap(),
+        )
     };
     assert_eq!(get("10.0.0.1").await.unwrap().status(), StatusCode::OK);
     // same bucket → limited
@@ -759,14 +771,13 @@ async fn xff_ignored_without_trust_proxy() {
     let state = test_state(1).await;
     let uri = "/badge/foundational/c01-04/build/passing";
     let get = |xff: &str| {
-        app(state.clone())
-            .oneshot(
-                Request::builder()
-                    .uri(uri)
-                    .header("x-forwarded-for", xff)
-                    .body(Body::empty())
-                    .unwrap(),
-            )
+        app(state.clone()).oneshot(
+            Request::builder()
+                .uri(uri)
+                .header("x-forwarded-for", xff)
+                .body(Body::empty())
+                .unwrap(),
+        )
     };
     assert_eq!(get("10.0.0.1").await.unwrap().status(), StatusCode::OK);
     // no trust_proxy → XFF ignored → same (fallback) bucket → 429
@@ -851,21 +862,56 @@ async fn dynamic_json_rejects_private_network_targets() {
     for host in ["169.254.169.254", "10.0.0.1", "192.168.1.1", "[fd00::1]"] {
         let uri = format!("/badge/dynamic/json?url=https://{host}/latest&query=a");
         let res = app(state.clone())
-            .oneshot(
-                Request::builder()
-                    .uri(&uri)
-                    .body(Body::empty())
-                    .unwrap(),
-            )
+            .oneshot(Request::builder().uri(&uri).body(Body::empty()).unwrap())
             .await
             .unwrap();
         assert_eq!(res.status(), StatusCode::BAD_REQUEST, "{host} must 400");
-        let body = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+        let body = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
         assert!(
             String::from_utf8_lossy(&body).contains("private or reserved"),
             "{host}: rejection names the reason"
         );
     }
+}
+
+#[tokio::test]
+async fn dynamic_json_rejects_redirect_to_private_ip_literal() {
+    // A public https URL that 302s to a private IP literal must not bypass
+    // the SSRF guard: reqwest skips the custom DNS resolver for IP literals,
+    // so the redirect policy itself has to re-validate every hop.
+    let server = wiremock::MockServer::start().await;
+    wiremock::Mock::given(wiremock::matchers::method("GET"))
+        .and(wiremock::matchers::path("/redirect"))
+        .respond_with(
+            wiremock::ResponseTemplate::new(302)
+                .insert_header("Location", "https://169.254.169.254/latest/meta-data/"),
+        )
+        .mount(&server)
+        .await;
+    let state = test_state(60).await;
+    let uri = format!(
+        "/badge/dynamic/json?url={}/redirect&query=a&format=svg",
+        server.uri()
+    );
+    let res = app(state)
+        .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert!(
+        !res.status().is_success(),
+        "redirect to metadata endpoint must not render (got {})",
+        res.status()
+    );
+    let body = axum::body::to_bytes(res.into_body(), usize::MAX)
+        .await
+        .unwrap();
+    let text = String::from_utf8_lossy(&body);
+    assert!(
+        text.contains("private or reserved") || text.contains("redirect"),
+        "rejection must name the redirect guard: {text}"
+    );
 }
 
 #[tokio::test]
@@ -1951,14 +1997,13 @@ async fn cors_allowlist_blocks_unknown_origins() {
     })
     .await;
     let req = |origin: &str| {
-        app(state.clone())
-            .oneshot(
-                Request::builder()
-                    .uri("/v1/meta")
-                    .header(header::ORIGIN, origin)
-                    .body(Body::empty())
-                    .unwrap(),
-            )
+        app(state.clone()).oneshot(
+            Request::builder()
+                .uri("/v1/meta")
+                .header(header::ORIGIN, origin)
+                .body(Body::empty())
+                .unwrap(),
+        )
     };
     let ok = req("https://app.example.com").await.unwrap();
     assert_eq!(
@@ -2012,7 +2057,10 @@ async fn security_headers_on_badge_and_json() {
         )
         .await
         .unwrap();
-    assert_eq!(svg.headers().get("x-content-type-options").unwrap(), "nosniff");
+    assert_eq!(
+        svg.headers().get("x-content-type-options").unwrap(),
+        "nosniff"
+    );
     assert_eq!(
         svg.headers().get("content-security-policy").unwrap(),
         "default-src 'none'; style-src 'unsafe-inline'; object-src 'none'",
@@ -2029,7 +2077,10 @@ async fn security_headers_on_badge_and_json() {
         )
         .await
         .unwrap();
-    assert_eq!(json.headers().get("x-content-type-options").unwrap(), "nosniff");
+    assert_eq!(
+        json.headers().get("x-content-type-options").unwrap(),
+        "nosniff"
+    );
     assert!(
         json.headers().get("content-security-policy").is_none(),
         "CSP sandbox is image-only — JSON APIs stay usable"
@@ -2191,7 +2242,9 @@ async fn stripe_webhook_roundtrip() {
         .await
         .unwrap();
     assert_eq!(res.status(), StatusCode::OK);
-    let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(res.into_body(), usize::MAX)
+        .await
+        .unwrap();
     let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(json["applied"], true);
 
@@ -2219,7 +2272,9 @@ async fn stripe_webhook_roundtrip() {
         )
         .await
         .unwrap();
-    let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(res.into_body(), usize::MAX)
+        .await
+        .unwrap();
     let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(json["applied"], false);
 
@@ -2264,7 +2319,9 @@ async fn stripe_webhook_roundtrip() {
         )
         .await
         .unwrap();
-    let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(res.into_body(), usize::MAX)
+        .await
+        .unwrap();
     let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(json["handled"], false);
 
@@ -2307,7 +2364,9 @@ async fn metrics_exposes_counters() {
         )
         .await
         .unwrap();
-    let body = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+    let body = axum::body::to_bytes(res.into_body(), usize::MAX)
+        .await
+        .unwrap();
     let text = String::from_utf8_lossy(&body);
     assert!(text.contains("tbc_variants 544"));
     assert!(text.contains("tbc_badge_requests_total 2"));

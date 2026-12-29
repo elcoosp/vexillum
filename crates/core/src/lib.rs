@@ -14,7 +14,7 @@ pub use error::{Error, ErrorBody};
 pub type Result<T> = std::result::Result<T, Error>;
 pub use format::{Format, Scale};
 pub use markers::{
-    EXTRA2_MARKER, EXTRA_MARKER, ICON_MARKER, LABEL_MARKER, MarkerSet, VALUE_MARKER,
+    EXTRA_MARKER, EXTRA2_MARKER, ICON_MARKER, LABEL_MARKER, MarkerSet, VALUE_MARKER,
 };
 pub use number::format_compact_number;
 pub use registry::{AnimationMeta, CollectionMeta, Registry, VariantMeta};

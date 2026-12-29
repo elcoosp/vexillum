@@ -11,8 +11,14 @@ fn main() {
     let scale: f32 = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(3.0);
 
     let meta = vexillum_templates::manifest().variant(&id).unwrap();
-    let label = args.get(3).cloned().unwrap_or_else(|| meta.default_label.clone());
-    let value = args.get(4).cloned().unwrap_or_else(|| meta.default_value.clone());
+    let label = args
+        .get(3)
+        .cloned()
+        .unwrap_or_else(|| meta.default_label.clone());
+    let value = args
+        .get(4)
+        .cloned()
+        .unwrap_or_else(|| meta.default_value.clone());
     let mut req = RR::new(
         id.clone(),
         BadgeData::static_badge(&label, &value),
@@ -29,7 +35,10 @@ fn main() {
     let template = vexillum_templates::lookup(&id).unwrap();
     let html = vexillum_render::prepare_html(template, &req);
     std::fs::write(format!("/tmp/pipeline-{id}.html"), &html).unwrap();
-    println!("html dumped -> /tmp/pipeline-{id}.html ({} bytes)", html.len());
+    println!(
+        "html dumped -> /tmp/pipeline-{id}.html ({} bytes)",
+        html.len()
+    );
 
     // now render exactly like render_static_bytes
     let fonts = vexillum_render::bundled_fonts_arc();
@@ -44,7 +53,11 @@ fn main() {
     let node2 = takumi::from_html(&wrapped, FromHtmlOptions::default()).unwrap();
     // optional: oversized viewport flag to test constraint-dependent behavior
     let big_viewport = std::env::var("PROBE_BIG_VIEWPORT").is_ok();
-    let (vw, vh) = if big_viewport { (600, 400) } else { (w + 36, h + 36) };
+    let (vw, vh) = if big_viewport {
+        (600, 400)
+    } else {
+        (w + 36, h + 36)
+    };
     let builder = RenderOptions::builder()
         .viewport(
             Viewport::new((
@@ -60,7 +73,10 @@ fn main() {
             "@keyframes vx-rot {{ from {{ transform: rotate(0deg); }} to {{ transform: rotate(360deg); }} }}\n{}",
             vexillum_templates::SHARED_KEYFRAMES_CSS
         );
-        builder.stylesheet(std::sync::Arc::new(takumi::prelude::StyleSheet::parse_loosy(&css)))
+        builder
+            .stylesheet(std::sync::Arc::new(
+                takumi::prelude::StyleSheet::parse_loosy(&css),
+            ))
             .build()
     } else {
         builder.build()

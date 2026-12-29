@@ -44,7 +44,10 @@ fn all_variants_render_png() {
 #[test]
 fn sampled_variants_render_svg() {
     // includes both newest collections — SVG output must stay sane there too
-    for id in ["c01-01", "c01-13", "c03-02", "c05-01", "c09-07", "c16-16", "c33-01", "c33-16", "c34-01", "c34-16"] {
+    for id in [
+        "c01-01", "c01-13", "c03-02", "c05-01", "c09-07", "c16-16", "c33-01", "c33-16", "c34-01",
+        "c34-16",
+    ] {
         let r = req(id, Format::Svg);
         let bytes =
             vexillum_render::render_static_bytes(&r).unwrap_or_else(|e| panic!("{id}: {e}"));

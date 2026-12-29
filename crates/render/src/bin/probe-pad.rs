@@ -51,7 +51,11 @@ fn main() {
         let bytes = vexillum_render::render_static_bytes(&r).unwrap();
         let s = String::from_utf8(bytes).unwrap();
         let root_end = s.find('>').unwrap_or(0);
-        println!("svg scale={:?} root: {}", scale.as_f32(), &s[..root_end + 1]);
+        println!(
+            "svg scale={:?} root: {}",
+            scale.as_f32(),
+            &s[..root_end + 1]
+        );
     }
 
     let _ = render;

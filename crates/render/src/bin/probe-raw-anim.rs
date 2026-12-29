@@ -2,22 +2,16 @@
 //! animation-engine bugs. Injects the shared keyframes stylesheet like the
 //! real pipeline does.
 //! Usage: probe-raw-anim <html-file> <out.gif> [scene-ms] [dpr]
+use std::sync::Arc;
 use takumi::prelude::*;
 use takumi::{from_html, write_animation};
-use std::sync::Arc;
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let html = std::fs::read_to_string(args.get(1).expect("html file")).unwrap();
     let out = args.get(2).cloned().unwrap_or("/tmp/raw-anim.gif".into());
-    let scene_ms: u32 = args
-        .get(3)
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(2000);
-    let dpr: f32 = args
-        .get(4)
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(1.0);
+    let scene_ms: u32 = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(2000);
+    let dpr: f32 = args.get(4).and_then(|s| s.parse().ok()).unwrap_or(1.0);
     // "tight" = replicate the real pipeline: measure, inject root width,
     // padded wrapper, tight viewport.
     let tight = args.get(5).map(|s| s == "tight").unwrap_or(false);
@@ -25,7 +19,8 @@ fn main() {
     let fonts = vexillum_render::bundled_fonts_arc();
     let html = if tight {
         let node = vexillum_render::parse_fragment(&html).expect("parse");
-        let (w, h) = vexillum_render::measure_badge_with_fonts(&node, &fonts, None).expect("measure");
+        let (w, h) =
+            vexillum_render::measure_badge_with_fonts(&node, &fonts, None).expect("measure");
         println!("measured {w}x{h}");
         vexillum_render::padded_wrapper_sized(&html, 18, w)
     } else {
@@ -39,8 +34,7 @@ fn main() {
             let node2 = from_html(&html, FromHtmlOptions::default()).expect("parse2");
             let (w, h) =
                 vexillum_render::measure_badge_with_fonts(&node2, &fonts, None).expect("measure2");
-            Viewport::new(((w as f32) as u32, (h as f32) as u32))
-                .with_device_pixel_ratio(dpr)
+            Viewport::new(((w as f32) as u32, (h as f32) as u32)).with_device_pixel_ratio(dpr)
         } else {
             Viewport::new(((240.0 * dpr).round() as u32, (120.0 * dpr).round() as u32))
                 .with_device_pixel_ratio(dpr)

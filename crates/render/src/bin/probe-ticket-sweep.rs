@@ -9,7 +9,15 @@ fn main() {
     let out_dir = "/tmp/ticket-sweep";
     std::fs::create_dir_all(out_dir).unwrap();
 
-    let labels = ["ok", "build", "status", "deploy", "coverage", "tests", "integration"];
+    let labels = [
+        "ok",
+        "build",
+        "status",
+        "deploy",
+        "coverage",
+        "tests",
+        "integration",
+    ];
     let values = ["1", "42", "passing", "v2.18.1", "98.4%", "main", "failed"];
 
     let manifest = vexillum_templates::manifest();

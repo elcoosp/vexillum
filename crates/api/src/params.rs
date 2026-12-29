@@ -273,7 +273,9 @@ mod tests {
         // absent = design default; empty = explicit none
         assert_eq!(BadgeQuery::from_map(&map(&[])).unwrap().extra2, None);
         assert_eq!(
-            BadgeQuery::from_map(&map(&[("extra2", "")])).unwrap().extra2,
+            BadgeQuery::from_map(&map(&[("extra2", "")]))
+                .unwrap()
+                .extra2,
             Some(String::new())
         );
         // ?extra= and ?extra2= are independent

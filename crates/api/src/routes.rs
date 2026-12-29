@@ -142,10 +142,7 @@ fn client_ip(
 ) -> String {
     const MAX_IP_LEN: usize = 45; // IPv6 textual maximum
     if state.config.trust_proxy {
-        if let Some(xff) = headers
-            .get("x-forwarded-for")
-            .and_then(|v| v.to_str().ok())
-        {
+        if let Some(xff) = headers.get("x-forwarded-for").and_then(|v| v.to_str().ok()) {
             if let Some(hop) = xff.split(',').next().map(str::trim) {
                 let plausible = hop.len() <= MAX_IP_LEN
                     && !hop.is_empty()
@@ -235,7 +232,10 @@ fn gate(
         Identity::Anonymous => state.config.anonymous_rpm,
         Identity::Key(_) => tier.rpm(),
     };
-    if !state.meter.hit(&identity.meter_key(client_ip), rpm, now_ms()) {
+    if !state
+        .meter
+        .hit(&identity.meter_key(client_ip), rpm, now_ms())
+    {
         state
             .stats
             .rate_limited
@@ -578,6 +578,7 @@ fn reqwest_client() -> vexillum_data::HttpClient {
         // only use globally-routable addresses (no check-then-connect gap —
         // the verified addresses ARE the ones dialed)
         .dns_resolver(std::sync::Arc::new(vexillum_data::ssrf::PublicHostDns))
+        .redirect(vexillum_data::ssrf::redirect_policy())
         .build()
         .expect("client")
 }
@@ -1229,10 +1230,7 @@ fn is_service(state: &AppState, id: &str) -> bool {
 /// everywhere, and for image payloads a strict CSP (SVGs can carry script
 /// when navigated to directly — this defuses that vector) plus a
 /// frame-deny. Existing headers are never overwritten.
-async fn security_headers(
-    req: axum::extract::Request,
-    next: axum::middleware::Next,
-) -> Response {
+async fn security_headers(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
     let mut res = next.run(req).await;
     let headers = res.headers_mut();
     headers
@@ -1249,7 +1247,9 @@ async fn security_headers(
     if is_image {
         headers.insert(
             header::CONTENT_SECURITY_POLICY,
-            HeaderValue::from_static("default-src 'none'; style-src 'unsafe-inline'; object-src 'none'"),
+            HeaderValue::from_static(
+                "default-src 'none'; style-src 'unsafe-inline'; object-src 'none'",
+            ),
         );
         headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
     }
@@ -1288,14 +1288,12 @@ async fn billing_webhook(
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
     let now_secs = now_ms() / 1000;
-    if let Err(e) =
-        vexillum_billing::webhook::verify_signature(signature, &body, secret, now_secs)
+    if let Err(e) = vexillum_billing::webhook::verify_signature(signature, &body, secret, now_secs)
     {
         return Problem(e).into_response();
     }
     let Ok(payload) = serde_json::from_slice::<serde_json::Value>(&body) else {
-        return Problem(Error::BadRequest("webhook body is not valid json".into()))
-            .into_response();
+        return Problem(Error::BadRequest("webhook body is not valid json".into())).into_response();
     };
     state
         .stats
@@ -1314,8 +1312,7 @@ async fn billing_webhook(
                 StatusCode::OK,
                 &serde_json::json!({ "received": true, "applied": applied }),
             ),
-            Err(e) => Problem(Error::Render(format!("webhook apply failed: {e}")))
-                .into_response(),
+            Err(e) => Problem(Error::Render(format!("webhook apply failed: {e}"))).into_response(),
         },
     }
 }

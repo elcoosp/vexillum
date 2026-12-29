@@ -17,7 +17,7 @@ impl EndpointService {
     async fn get_json(&self, client: &HttpClient, url: &str) -> Result<Value> {
         let parsed =
             url::Url::parse(url).map_err(|_| Error::BadRequest(format!("invalid url '{url}'")))?;
-        if parsed.scheme() != "https" && !allow_insecure_loopback(&parsed) {
+        if parsed.scheme() != "https" && !crate::ssrf::allow_insecure_loopback(&parsed) {
             return Err(Error::BadRequest("endpoint requires https".into()));
         }
         crate::ssrf::assert_url_host_is_public(&parsed)?;
@@ -75,17 +75,6 @@ impl EndpointService {
         let body = self.get_json(client, req.url).await?;
         parse_endpoint(&body)
     }
-}
-
-/// Allows plain http only for loopback hosts in debug builds, so wiremock
-/// integration tests work while production stays https-only.
-fn allow_insecure_loopback(url: &url::Url) -> bool {
-    cfg!(debug_assertions)
-        && url.scheme() == "http"
-        && url
-            .host_str()
-            .map(|h| h == "localhost" || h.starts_with("127.0.0.1"))
-            .unwrap_or(false)
 }
 
 #[async_trait]

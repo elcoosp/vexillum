@@ -104,10 +104,7 @@ impl AppState {
     /// deterministic order (tests, stable UI).
     pub fn popular_variants(&self, limit: usize) -> Vec<(String, u64)> {
         let map = self.usage.lock();
-        let mut rows: Vec<(String, u64)> = map
-            .iter()
-            .map(|(k, v)| (k.clone(), *v))
-            .collect();
+        let mut rows: Vec<(String, u64)> = map.iter().map(|(k, v)| (k.clone(), *v)).collect();
         rows.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
         rows.truncate(limit);
         rows
@@ -286,10 +283,7 @@ pub fn resolve_render_theme(
             let (mut base, _) = base.unwrap_or_else(|| {
                 let seed = vexillum_theme::parse_seed(vexillum_theme::DEFAULT_SEED)
                     .expect("default seed parses");
-                (
-                    vexillum_theme::semantic_theme(&seed, mode, "default"),
-                    seed,
-                )
+                (vexillum_theme::semantic_theme(&seed, mode, "default"), seed)
             });
             base.source = if base.source == "default" {
                 // no explicit base — name the default ramp + the value seed
@@ -300,7 +294,11 @@ pub fn resolve_render_theme(
             } else {
                 format!("{}+seed2:{seed2}", base.source)
             };
-            Ok(Some(vexillum_theme::overlay_value_seed(base, &value_seed, mode)))
+            Ok(Some(vexillum_theme::overlay_value_seed(
+                base,
+                &value_seed,
+                mode,
+            )))
         }
     }
 }

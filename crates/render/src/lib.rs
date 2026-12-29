@@ -383,7 +383,8 @@ mod stroke_compensation_tests {
 
     #[test]
     fn leaves_non_numeric_and_other_props_alone() {
-        let html = r#"<svg stroke-width="2px" style="stroke:currentColor;stroke-linecap:round">x</svg>"#;
+        let html =
+            r#"<svg stroke-width="2px" style="stroke:currentColor;stroke-linecap:round">x</svg>"#;
         let out = super::compensate_svg_stroke_widths(html, 2.0);
         assert!(out.contains(r#"stroke-width="2px""#), "{out}");
         assert!(out.contains("stroke:currentColor"), "{out}");
@@ -403,7 +404,8 @@ mod stroke_compensation_tests {
 mod strip_tests {
     #[test]
     fn strips_class_and_tw_but_keeps_style() {
-        let html = r#"<div class="badge x" tw="flex" style="color:red"><span class="i">y</span></div>"#;
+        let html =
+            r#"<div class="badge x" tw="flex" style="color:red"><span class="i">y</span></div>"#;
         let out = super::strip_layout_inert_attributes(html);
         assert!(!out.contains("class="), "{out}");
         assert!(!out.contains("tw="), "{out}");
@@ -1168,9 +1170,7 @@ mod pad_trim_tests {
 
     /// Decodes PNG IHDR dimensions (big-endian u32 at bytes 16 and 20).
     fn png_dims(bytes: &[u8]) -> (u32, u32) {
-        let be = |i: usize| {
-            u32::from_be_bytes(bytes[i..i + 4].try_into().expect("ihdr"))
-        };
+        let be = |i: usize| u32::from_be_bytes(bytes[i..i + 4].try_into().expect("ihdr"));
         (be(16), be(20))
     }
 
@@ -1217,8 +1217,8 @@ mod pad_trim_tests {
 
     #[test]
     fn svg_auto_trim_crops_view_box_to_content() {
-        let svg = String::from_utf8(render_static_bytes(&req("c01-01", Format::Svg)).unwrap())
-            .unwrap();
+        let svg =
+            String::from_utf8(render_static_bytes(&req("c01-01", Format::Svg)).unwrap()).unwrap();
         let root = svg_root(&svg);
         let view_box = svg_attr(root, "viewBox").expect("viewBox present");
         let nums: Vec<u32> = view_box
@@ -1339,7 +1339,10 @@ mod pad_trim_tests {
         );
         // malformed input passes through untouched
         assert_eq!(scale_svg_display_size("<div>", 2.0), "<div>");
-        assert_eq!(crop_svg_view_box("<svg x=\"1\">", (0, 0, 1, 1)), "<svg x=\"1\">");
+        assert_eq!(
+            crop_svg_view_box("<svg x=\"1\">", (0, 0, 1, 1)),
+            "<svg x=\"1\">"
+        );
     }
 
     /// The quality gate behind [`AUTO_TRIM_PAD_PX`]: with 32 px of render
@@ -1370,11 +1373,8 @@ mod pad_trim_tests {
                 continue;
             };
             let size = (w + AUTO_TRIM_PAD_PX * 2, _h + AUTO_TRIM_PAD_PX * 2);
-            let Ok(wrapped) = parse_fragment(&padded_wrapper_sized(
-                &html,
-                AUTO_TRIM_PAD_PX,
-                w,
-            )) else {
+            let Ok(wrapped) = parse_fragment(&padded_wrapper_sized(&html, AUTO_TRIM_PAD_PX, w))
+            else {
                 failures.push(format!("{id}: wrap parse failed"));
                 continue;
             };
@@ -1396,12 +1396,7 @@ mod pad_trim_tests {
                 failures.push(format!("{id}: fully transparent render"));
                 continue;
             };
-            let margins = (
-                x,
-                bitmap.width() - x - bw,
-                y,
-                bitmap.height() - y - bh,
-            );
+            let margins = (x, bitmap.width() - x - bw, y, bitmap.height() - y - bh);
             if margins.0 == 0 || margins.1 == 0 || margins.2 == 0 || margins.3 == 0 {
                 failures.push(format!(
                     "{id}: content reaches the generous viewport edge (margins {margins:?}) — raise AUTO_TRIM_PAD_PX"

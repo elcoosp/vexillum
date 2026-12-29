@@ -257,8 +257,8 @@ fn main() {
     for slug in &slugs {
         match simpleicons_rs::slug(slug) {
             Some(icon) => {
-                let path = brand_path(icon)
-                    .unwrap_or_else(|| panic!("{slug}: path extraction failed"));
+                let path =
+                    brand_path(icon).unwrap_or_else(|| panic!("{slug}: path extraction failed"));
                 entries.push(Entry {
                     slug: slug.to_string(),
                     title: icon.title.to_string(),

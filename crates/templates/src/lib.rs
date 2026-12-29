@@ -6,8 +6,8 @@ mod embedded;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use vexillum_core::registry::Registry;
 use vexillum_core::MarkerSet;
+use vexillum_core::registry::Registry;
 
 /// One compiled badge template: structural HTML with `__VX_*__` slot markers.
 pub struct Template {
@@ -16,12 +16,16 @@ pub struct Template {
 }
 
 /// Tailwind utility CSS compiled over all 544 templates (spec §4.2).
-pub const SHARED_TAILWIND_CSS: &str =
-    include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/css/tailwind.css"));
+pub const SHARED_TAILWIND_CSS: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/assets/css/tailwind.css"
+));
 
 /// Global `@keyframes` for the kinetic variants.
-pub const SHARED_KEYFRAMES_CSS: &str =
-    include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/css/keyframes.css"));
+pub const SHARED_KEYFRAMES_CSS: &str = include_str!(concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/assets/css/keyframes.css"
+));
 
 /// The registry manifest produced by the compiler.
 pub const REGISTRY_JSON: &str =
@@ -47,9 +51,7 @@ pub fn ids() -> Vec<&'static str> {
 /// The parsed registry manifest (collections + variant metadata).
 pub fn manifest() -> &'static Registry {
     static REG: OnceLock<Registry> = OnceLock::new();
-    REG.get_or_init(|| {
-        Registry::from_json(REGISTRY_JSON).expect("embedded registry.json is valid")
-    })
+    REG.get_or_init(|| Registry::from_json(REGISTRY_JSON).expect("embedded registry.json is valid"))
 }
 
 /// Marker presence detected from the compiled HTML (source of truth),
@@ -108,7 +110,15 @@ mod tests {
         // Every variant carries a label. ~30 variants are intentionally
         // label-only: their "value" is a graphic (prompt caret, avatar stack,
         // sparkline, gauge, checkbox, toggle, spinner, waveform, …).
-        assert!(no_label.is_empty(), "{} variants without label", no_label.len());
-        assert!(no_value.len() <= 40, "{} variants without value", no_value.len());
+        assert!(
+            no_label.is_empty(),
+            "{} variants without label",
+            no_label.len()
+        );
+        assert!(
+            no_value.len() <= 40,
+            "{} variants without value",
+            no_value.len()
+        );
     }
 }

@@ -277,8 +277,7 @@ pub fn parse_webhook_event(payload: &serde_json::Value) -> Option<(String, Event
             }
             Event::CheckoutCompleted {
                 customer_id,
-                tier: Tier::parse(metadata_tier.as_deref().unwrap_or("pro"))
-                    .unwrap_or(Tier::Pro),
+                tier: Tier::parse(metadata_tier.as_deref().unwrap_or("pro")).unwrap_or(Tier::Pro),
             }
         }
         "customer.subscription.updated" => {
@@ -292,8 +291,7 @@ pub fn parse_webhook_event(payload: &serde_json::Value) -> Option<(String, Event
                     .and_then(|v| v.as_str())
                     .unwrap_or("sub_unknown")
                     .to_string(),
-                tier: Tier::parse(metadata_tier.as_deref().unwrap_or("pro"))
-                    .unwrap_or(Tier::Pro),
+                tier: Tier::parse(metadata_tier.as_deref().unwrap_or("pro")).unwrap_or(Tier::Pro),
             }
         }
         "customer.subscription.deleted" => {
@@ -348,7 +346,10 @@ mod tests {
         assert_eq!(id, "evt_1");
         assert_eq!(
             ev,
-            Event::CheckoutCompleted { customer_id: "cus_9".into(), tier: Tier::Pro }
+            Event::CheckoutCompleted {
+                customer_id: "cus_9".into(),
+                tier: Tier::Pro
+            }
         );
 
         // tier defaults to pro when metadata is absent
@@ -359,7 +360,10 @@ mod tests {
         });
         assert_eq!(
             parse_webhook_event(&plain).unwrap().1,
-            Event::CheckoutCompleted { customer_id: "cus_9".into(), tier: Tier::Pro }
+            Event::CheckoutCompleted {
+                customer_id: "cus_9".into(),
+                tier: Tier::Pro
+            }
         );
 
         let updated = serde_json::json!({
@@ -383,20 +387,26 @@ mod tests {
         });
         assert_eq!(
             parse_webhook_event(&deleted).unwrap().1,
-            Event::SubscriptionDeleted { customer_id: "cus_9".into() }
+            Event::SubscriptionDeleted {
+                customer_id: "cus_9".into()
+            }
         );
 
         // unhandled types + missing customer → None (route ACKs them)
-        assert!(parse_webhook_event(&serde_json::json!({
-            "id": "evt_5", "type": "invoice.paid",
-            "data": { "object": { "customer": "cus_9" } }
-        }))
-        .is_none());
-        assert!(parse_webhook_event(&serde_json::json!({
-            "id": "evt_6", "type": "checkout.session.completed",
-            "data": { "object": {} }
-        }))
-        .is_none());
+        assert!(
+            parse_webhook_event(&serde_json::json!({
+                "id": "evt_5", "type": "invoice.paid",
+                "data": { "object": { "customer": "cus_9" } }
+            }))
+            .is_none()
+        );
+        assert!(
+            parse_webhook_event(&serde_json::json!({
+                "id": "evt_6", "type": "checkout.session.completed",
+                "data": { "object": {} }
+            }))
+            .is_none()
+        );
         assert!(parse_webhook_event(&serde_json::json!({ "id": "evt_7" })).is_none());
     }
 

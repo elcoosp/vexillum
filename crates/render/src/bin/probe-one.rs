@@ -26,7 +26,12 @@ fn main() {
         let theme = match args.get(5) {
             Some(vseed) => {
                 let vparsed = vexillum_theme::parse_seed(vseed).expect("vseed");
-                vexillum_theme::semantic_theme_duo(&parsed, &vparsed, vexillum_theme::Mode::Light, "probe")
+                vexillum_theme::semantic_theme_duo(
+                    &parsed,
+                    &vparsed,
+                    vexillum_theme::Mode::Light,
+                    "probe",
+                )
             }
             None => vexillum_theme::semantic_theme(&parsed, vexillum_theme::Mode::Light, "probe"),
         };

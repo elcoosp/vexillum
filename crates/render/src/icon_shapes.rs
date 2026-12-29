@@ -19,7 +19,11 @@ const K: f64 = 0.552_284_749_830_793_6;
 
 /// Rewrites every convertible basic shape in `svg` into a `<path>`.
 pub fn normalize_shapes(svg: &str) -> String {
-    if !svg.contains("<line") && !svg.contains("<circle") && !svg.contains("<ellipse") && !svg.contains("<rect") {
+    if !svg.contains("<line")
+        && !svg.contains("<circle")
+        && !svg.contains("<ellipse")
+        && !svg.contains("<rect")
+    {
         return svg.to_string();
     }
     let mut out = String::with_capacity(svg.len() + 64);
@@ -135,7 +139,10 @@ fn is_geometry_key(shape: &str, key: &str) -> bool {
 }
 
 fn parse_attrs(tag: &str) -> Option<Vec<(String, String)>> {
-    let inner = tag.strip_prefix('<')?.strip_suffix("/>").unwrap_or(tag.strip_prefix('<')?);
+    let inner = tag
+        .strip_prefix('<')?
+        .strip_suffix("/>")
+        .unwrap_or(tag.strip_prefix('<')?);
     let name_len = inner
         .chars()
         .take_while(|c| c.is_ascii_alphanumeric())
@@ -146,7 +153,10 @@ fn parse_attrs(tag: &str) -> Option<Vec<(String, String)>> {
     while !rest.is_empty() {
         let eq = rest.find('=')?;
         let key = rest[..eq].trim().to_string();
-        if !key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == ':') {
+        if !key
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == ':')
+        {
             return None;
         }
         let rest2 = &rest[eq + 1..];
@@ -186,11 +196,32 @@ fn ellipse_path(cx: f64, cy: f64, rx: f64, ry: f64) -> String {
     let ky = K * ry;
     format!(
         "M {} {} C {} {} {} {} {} {} C {} {} {} {} {} {} C {} {} {} {} {} {} C {} {} {} {} {} {} Z",
-        fmt(cx - rx), fmt(cy),
-        fmt(cx - rx), fmt(cy - ky), fmt(cx - kx), fmt(cy - ry), fmt(cx), fmt(cy - ry),
-        fmt(cx + kx), fmt(cy - ry), fmt(cx + rx), fmt(cy - ky), fmt(cx + rx), fmt(cy),
-        fmt(cx + rx), fmt(cy + ky), fmt(cx + kx), fmt(cy + ry), fmt(cx), fmt(cy + ry),
-        fmt(cx - kx), fmt(cy + ry), fmt(cx - rx), fmt(cy + ky), fmt(cx - rx), fmt(cy),
+        fmt(cx - rx),
+        fmt(cy),
+        fmt(cx - rx),
+        fmt(cy - ky),
+        fmt(cx - kx),
+        fmt(cy - ry),
+        fmt(cx),
+        fmt(cy - ry),
+        fmt(cx + kx),
+        fmt(cy - ry),
+        fmt(cx + rx),
+        fmt(cy - ky),
+        fmt(cx + rx),
+        fmt(cy),
+        fmt(cx + rx),
+        fmt(cy + ky),
+        fmt(cx + kx),
+        fmt(cy + ry),
+        fmt(cx),
+        fmt(cy + ry),
+        fmt(cx - kx),
+        fmt(cy + ry),
+        fmt(cx - rx),
+        fmt(cy + ky),
+        fmt(cx - rx),
+        fmt(cy),
     )
 }
 
@@ -206,7 +237,7 @@ fn rect_path(x: f64, y: f64, w: f64, h: f64, rx: Option<f64>, ry: Option<f64>) -
                 fmt(x + w),
                 fmt(y + h),
                 fmt(x)
-            )
+            );
         }
     };
     let rx = rx.min(w / 2.0);
@@ -226,15 +257,36 @@ fn rect_path(x: f64, y: f64, w: f64, h: f64, rx: Option<f64>, ry: Option<f64>) -
     let (x2, y2) = (x + w, y + h);
     format!(
         "M {} {} H {} C {} {} {} {} {} {} V {} C {} {} {} {} {} {} H {} C {} {} {} {} {} {} V {} C {} {} {} {} {} {} Z",
-        fmt(x + rx), fmt(y),
-        fmt(x2 - rx),
-        fmt(x2 - kx), fmt(y), fmt(x2), fmt(y + ky), fmt(x2), fmt(y + ry),
-        fmt(y2 - ry),
-        fmt(x2), fmt(y2 - ky), fmt(x2 - kx), fmt(y2), fmt(x2 - rx), fmt(y2),
         fmt(x + rx),
-        fmt(x + kx), fmt(y2), fmt(x), fmt(y2 - ky), fmt(x), fmt(y2 - ry),
+        fmt(y),
+        fmt(x2 - rx),
+        fmt(x2 - kx),
+        fmt(y),
+        fmt(x2),
+        fmt(y + ky),
+        fmt(x2),
         fmt(y + ry),
-        fmt(x), fmt(y + ky), fmt(x + kx), fmt(y), fmt(x + rx), fmt(y),
+        fmt(y2 - ry),
+        fmt(x2),
+        fmt(y2 - ky),
+        fmt(x2 - kx),
+        fmt(y2),
+        fmt(x2 - rx),
+        fmt(y2),
+        fmt(x + rx),
+        fmt(x + kx),
+        fmt(y2),
+        fmt(x),
+        fmt(y2 - ky),
+        fmt(x),
+        fmt(y2 - ry),
+        fmt(y + ry),
+        fmt(x),
+        fmt(y + ky),
+        fmt(x + kx),
+        fmt(y),
+        fmt(x + rx),
+        fmt(y),
     )
 }
 

@@ -4,7 +4,7 @@
 //! markers never reach the HTML parser and badge text can never inject
 //! markup (spec §5.2).
 
-use vexillum_core::{EXTRA2_MARKER, EXTRA_MARKER, ICON_MARKER, LABEL_MARKER, VALUE_MARKER};
+use vexillum_core::{EXTRA_MARKER, EXTRA2_MARKER, ICON_MARKER, LABEL_MARKER, VALUE_MARKER};
 
 /// HTML-escapes untrusted text for interpolation into a template.
 pub fn html_escape(s: &str) -> String {
@@ -39,7 +39,10 @@ pub fn substitute(template: &str, slots: &SlotInput<'_>) -> String {
         .replace(LABEL_MARKER, &html_escape(slots.label.unwrap_or_default()))
         .replace(VALUE_MARKER, &html_escape(slots.value.unwrap_or_default()))
         .replace(EXTRA_MARKER, &html_escape(slots.extra.unwrap_or_default()))
-        .replace(EXTRA2_MARKER, &html_escape(slots.extra2.unwrap_or_default()))
+        .replace(
+            EXTRA2_MARKER,
+            &html_escape(slots.extra2.unwrap_or_default()),
+        )
         .replace(ICON_MARKER, slots.icon_html.unwrap_or_default())
 }
 

@@ -16,11 +16,8 @@ fn main() {
     let fonts = vexillum_render::bundled_fonts_arc();
     let options = RenderOptions::builder()
         .viewport(
-            Viewport::new((
-                (600.0 * dpr).round() as u32,
-                (400.0 * dpr).round() as u32,
-            ))
-            .with_device_pixel_ratio(dpr),
+            Viewport::new(((600.0 * dpr).round() as u32, (400.0 * dpr).round() as u32))
+                .with_device_pixel_ratio(dpr),
         )
         .node(node)
         .fonts(fonts)
