@@ -1,5 +1,23 @@
 # Worklog
 
+## 2026-12-29 — SSRF redirect guard, Rust lint gates, SVG sanitizer hardening
+
+- **SSRF**: the shared data client followed redirects unvalidated, so a public
+  URL could 302 to a private IP literal (e.g. 169.254.169.254) or downgrade to
+  http. Added a per-hop redirect policy (https + public host only, max 5 hops)
+  with unit tests for redirect-target validation and a wiremock integration
+  test for the metadata-endpoint redirect.
+- **Lint gates**: fixed all clippy warnings, removed unused deps/fields, and
+  added `cargo fmt --check` + `cargo clippy --locked --workspace --all-targets
+  -- -D warnings` to CI. 33 warnings → 0.
+- **SVG upload sanitizer**: blocked three bypasses by construction — hrefs now
+  keep only local `#fragment` references (blocks entity-encoded and
+  whitespace-padded `javascript:` / external values), and `<style>` elements
+  are stripped with their content.
+
+Gates: 288 Rust tests green (285 + 3 sanitizer regression tests) · 253 TS tests
+· clippy 0 warnings · fmt clean · wasm check green · CI green.
+
 ## 2026-10-30 (latest) — quad badges get their fourth segment: `?extra2=` end-to-end, Explore "Fourth segment" filter
 
 The report was that "the quad badges filter extra2 feature is missing" — a

@@ -151,7 +151,7 @@ Errors are RFC 7807 `application/problem+json` with a stable `type` per error cl
 ## Status
 
 > [!NOTE]
-> Version 0.2.0. CI runs on every push: `cargo check -p vexillum-worker --target wasm32-unknown-unknown`, `cargo test --workspace` (285 tests), typechecks and tests across the TypeScript packages (253 tests in Chromium), template verification for all 544 variants, production builds, and a 544-image visual regression gate at 0.1% tolerance. Consider the API stable enough to self-host, but expect breaking changes while the version is below 1.0.
+> Version 0.2.0. CI runs on every push: `cargo check -p vexillum-worker --target wasm32-unknown-unknown`, `cargo test --workspace` (288 tests), typechecks and tests across the TypeScript packages (253 tests in Chromium), template verification for all 544 variants, production builds, and a 544-image visual regression gate at 0.1% tolerance. Consider the API stable enough to self-host, but expect breaking changes while the version is below 1.0.
 
 Deployment notes, environment variables, and the GitHub OAuth setup for the dashboard are in the [deploy runbook](docs/DEPLOY-RUNBOOK.md). Questions and bug reports go to [GitHub Issues](https://github.com/elcoosp/vexillum/issues).
 

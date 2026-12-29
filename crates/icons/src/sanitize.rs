@@ -51,7 +51,14 @@ pub fn sanitize_svg(input: &str) -> Result<String, SanitizeError> {
     let mut rest = trimmed;
 
     // Strip dangerous elements entirely (including their content).
-    for tag in ["script", "foreignObject", "iframe", "object", "embed"] {
+    for tag in [
+        "script",
+        "foreignObject",
+        "iframe",
+        "object",
+        "embed",
+        "style",
+    ] {
         // case-insensitive find loop
         while let Some(start) = find_tag(rest, tag) {
             let open_end = match rest[start..].find('>') {
@@ -246,40 +253,107 @@ fn rebuild(_before: String, _joined: &str, _tag_end: bool) -> String {
 }
 
 /// Neutralizes `javascript:` and external `href`/`xlink:href` values.
+///
+/// Only local fragment references (`#id`) are kept: the attribute is removed
+/// entirely for anything else, including entity-encoded and whitespace-padded
+/// `javascript:`/external values. A malformed or oversized reference is
+/// dropped rather than parsed.
 pub fn strip_dangerous_hrefs(svg: &str) -> String {
     let mut out = svg.to_string();
-    for attr in ["href", "xlink:href"] {
-        while let Some(pos) = out.to_ascii_lowercase().find(&format!("{attr}=")) {
-            let after = &out[pos + attr.len() + 1..];
-            let value_start = after.len() - after.trim_start().len();
-            let after = after.trim_start();
-            let quote = after.chars().next();
-            let (value, end_consumed) = match quote {
-                Some('"') => (after[1..].split('"').next().unwrap_or(""), 1),
-                Some('\'') => (after[1..].split('\'').next().unwrap_or(""), 1),
-                _ => (
-                    after
-                        .split(|c: char| c.is_whitespace() || c == '>' || c == '/')
-                        .next()
-                        .unwrap_or(""),
-                    0,
-                ),
+    for attr in ["xlink:href", "href"] {
+        let mut search_from = 0usize;
+        while let Some(start) = find_attr(&out, attr, search_from) {
+            let Some((end, safe)) = href_attribute_span(&out, start, attr.len()) else {
+                search_from = start + attr.len();
+                continue;
             };
-            let dangerous = value.starts_with("javascript:")
-                || value.starts_with("data:text/html")
-                || value.starts_with("http://")
-                || value.starts_with("https://")
-                || value.starts_with("//");
-            if dangerous {
-                // replace the whole attribute occurrence with nothing
-                let end = attr.len() + 1 + value_start + value.len() + end_consumed;
-                out.replace_range(pos..pos + end, "");
+            if safe {
+                search_from = end;
             } else {
-                break; // fragment href (#icon) is fine; move past it
+                out.replace_range(start..end, "");
+                search_from = start;
             }
         }
     }
     out
+}
+
+/// Finds `attr` at an attribute-name boundary starting at `from`.
+fn find_attr(hay: &str, attr: &str, from: usize) -> Option<usize> {
+    let lower = hay.to_ascii_lowercase();
+    let bytes = hay.as_bytes();
+    let mut cursor = from;
+    while cursor < lower.len() {
+        let rel = lower[cursor..].find(attr)?;
+        let abs = cursor + rel;
+        let prev_ok =
+            abs == 0 || matches!(bytes[abs - 1], b'<' | b' ' | b'\t' | b'\n' | b'\r' | b'/');
+        let after = abs + attr.len();
+        let next_ok = after >= bytes.len()
+            || matches!(bytes[after], b'=' | b' ' | b'\t' | b'\n' | b'\r' | b'/');
+        if prev_ok && next_ok {
+            return Some(abs);
+        }
+        cursor = abs + 1;
+    }
+    None
+}
+
+/// Given the start of an href attribute, returns `(attr_end, is_safe_value)`.
+/// `None` when the attribute has no `=` / value (nothing to do).
+fn href_attribute_span(svg: &str, start: usize, name_len: usize) -> Option<(usize, bool)> {
+    let bytes = svg.as_bytes();
+    let mut i = start + name_len;
+    while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+        i += 1;
+    }
+    if i >= bytes.len() || bytes[i] != b'=' {
+        return None;
+    }
+    i += 1;
+    while i < bytes.len() && bytes[i].is_ascii_whitespace() {
+        i += 1;
+    }
+    if i >= bytes.len() {
+        return None;
+    }
+    let (value_start, value_end, attr_end) = match bytes[i] {
+        b'"' | b'\'' => {
+            let quote = bytes[i];
+            let value_start = i + 1;
+            let rel = svg[value_start..].find(quote as char)?;
+            let value_end = value_start + rel;
+            (value_start, value_end, value_end + 1)
+        }
+        _ => {
+            let value_start = i;
+            let mut end = value_start;
+            while end < bytes.len()
+                && !bytes[end].is_ascii_whitespace()
+                && bytes[end] != b'>'
+                && bytes[end] != b'/'
+            {
+                end += 1;
+            }
+            (value_start, end, end)
+        }
+    };
+    let value = &svg[value_start..value_end];
+    Some((attr_end, is_safe_href(value)))
+}
+
+/// A safe href is a short local fragment reference: `#id` with plain
+/// identifier characters. Anything else (entities, schemes, spaces) is
+/// dropped.
+fn is_safe_href(value: &str) -> bool {
+    let Some(fragment) = value.strip_prefix('#') else {
+        return false;
+    };
+    !fragment.is_empty()
+        && fragment.len() <= 128
+        && fragment
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | ':'))
 }
 
 #[cfg(test)]
@@ -362,6 +436,44 @@ mod tests {
     fn strips_external_https_hrefs() {
         let svg = r#"<svg viewBox="0 0 10 10"><image href="https://evil.example/x.png"/><path d="M0 0"/></svg>"#;
         let out = sanitize_svg(svg).unwrap();
+        assert!(!out.contains("evil.example"));
+        assert!(out.contains("M0 0"));
+    }
+
+    #[test]
+    fn strips_entity_encoded_javascript_hrefs() {
+        let svg = r##"<svg viewBox="0 0 10 10"><a href="jav&#x61;script:alert(1)"><path d="M0 0"/></a></svg>"##;
+        let out = sanitize_svg(svg).unwrap();
+        assert!(
+            !out.to_ascii_lowercase().contains("&#x61;"),
+            "entity-encoded javascript href must be removed: {out}"
+        );
+        assert!(out.contains("M0 0"));
+    }
+
+    #[test]
+    fn strips_hrefs_with_whitespace_around_equals() {
+        let svg = r##"<svg viewBox="0 0 10 10"><a href = "javascript:alert(1)"><path d="M0 0"/></a><use href = "#ok"/></svg>"##;
+        let out = sanitize_svg(svg).unwrap();
+        assert!(
+            !out.contains("javascript:"),
+            "whitespace href must be removed: {out}"
+        );
+        assert!(
+            !out.contains("alert"),
+            "javascript body must be gone: {out}"
+        );
+        assert!(out.contains("#ok"), "local fragment href survives: {out}");
+    }
+
+    #[test]
+    fn strips_style_elements_and_their_content() {
+        let svg = r##"<svg viewBox="0 0 10 10"><style>@import url("https://evil.example/x.css");</style><path d="M0 0"/></svg>"##;
+        let out = sanitize_svg(svg).unwrap();
+        assert!(
+            !out.contains("<style"),
+            "style element must be stripped: {out}"
+        );
         assert!(!out.contains("evil.example"));
         assert!(out.contains("M0 0"));
     }
